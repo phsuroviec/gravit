@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.33.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.34.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -282,10 +282,15 @@ never depends on a chat's scrollback:
 | Role | Preferred route | Guardrail |
 | --- | --- | --- |
 | Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, Kimi — K3.1 Pro at High, or Antigravity — Gemini 4 Carbon at High | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
-| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 3.8 Flash or Gemini 4 Neon at High, Kimi — K3 / K2.8 at High, Codex — Sol 6.2 / Terra / Luna at Medium, or Claude Sonnet at Medium | Prefer existing subscription access; do not infer remaining quota from the model name. |
+| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at High, Gemini 3.8 Flash as fallback, Kimi — K3 / K2.8 at High, Codex — Sol 6.2 / Terra / Luna at Medium, or Claude Sonnet at Medium | Prefer existing subscription access; do not infer remaining quota from the model name. |
 | Cross-family independent review | Two parallel read-only reviewers from separate contexts and different model families, also differing from the implementer (e.g. Claude impl → Kimi + Gemini; Gemini impl → Claude + Kimi; Codex impl → Gemini + Claude/Kimi) | Genuinely independent passes; judge diff and evidence without cross-agent anchoring. Reconcile findings; re-review only the repaired delta. |
 | Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini Flash has no parallel-call limit; Argon/Carbon are capped at one subagent at a time. |
 | Optional API or hackathon-credit route | Pi — `deepseek-flash` at High (levels low/high/max) only after confirming exact endpoint, billing source, available balance/expiry, and a hard spend cap | Strictly avoid expensive `deepseek-pro`. Keep idle while any parameters are unknown. Never silently fall back to metered API use. |
+
+Gemini worker preference (owner decision 2026-11-29): prefer the Gemini 4 family over Gemini 3.8 Flash for
+delegated work. Gemini 4 Hydrogen is the fast, cheap route for light and mechanical tasks; Gemini 4 Neon is the
+stronger route (roughly Opus-class) for standard implementation, review and research; Gemini 4 Carbon stays for
+deep planning. Use Gemini 3.8 Flash when those are at capacity, and as the supervisory coordinator.
 
 Avoid Gemini 3.1 Pro by default. Use it only for a concrete task where preferred models fail or a specific capability gap justifies it, after confirming quota. Do not increase agent count or effort merely to consume a subscription allowance.
 
@@ -415,9 +420,9 @@ reports that limit rather than self-reviewing.
   | Kimi K3.1 Pro | Kimi Code (`kimi-code/k3.1-pro`) | High | deep, standard, light |
   | Kimi K2.8 / K3 | Kimi Code (`kimi-code/kimi-for-coding`, `k3`) | High | standard, light |
   | Gemini 4 Carbon | Antigravity (`gemini-4-carbon`) | High | deep, standard |
-  | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | High | standard, light |
-  | Gemini 4 Hydrogen | Antigravity (`gemini-4-hydrogen`) | High | standard, light |
-  | Gemini 3.8 Flash | Antigravity (`gemini-3.8-flash`) (generous quota) | High | light (default coordinator) |
+  | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | High | standard, light (preferred Gemini for standard work, review, research) |
+  | Gemini 4 Hydrogen | Antigravity (`gemini-4-hydrogen`) | High | standard, light (preferred Gemini for light, mechanical work) |
+  | Gemini 3.8 Flash | Antigravity (`gemini-3.8-flash`) (generous quota) | High | light (default coordinator; fallback worker when Gemini 4 is at capacity) |
   | Gemini 4 Argon | Antigravity (`gemini-4-argon`) (weekly quota) | High | multimodal, visual QA, deep architectural dead-end |
   | DeepSeek Flash | Pi, `deepseek-flash` (metered API, bounded; levels low/high/max) | High | light |
 
@@ -463,8 +468,8 @@ the harness, say so and apply the one-line summary.
       Codex Sol 6.2 (`codex exec -m gpt-6.2-sol`), Kimi K3.1 Pro (`kimi -m kimi-code/k3.1-pro`), or
       Gemini 4 Carbon (`agy --model gemini-4-carbon-high`), one issue per agent, isolated branch and worktree.
     - `tier:standard` → Codex Sol 6.2 or Terra at medium, Claude Sonnet at medium, Kimi K3 / K2.8 at high,
-      or Gemini 4 Neon / Flash at high.
-    - `tier:light` → Antigravity Gemini 3.8 Flash at high, Kimi K2.8 at high, Pi DeepSeek Flash at high, or
+      or Gemini 4 Neon at high (Flash only as fallback).
+    - `tier:light` → Antigravity Gemini 4 Hydrogen at high (Gemini 3.8 Flash as fallback), Kimi K2.8 at high, Pi DeepSeek Flash at high, or
       Codex Luna.
     - Gemini 3.1 Pro only for a concrete capability gap or on the owner's request. Gemini 4 Argon for
       multimodal or visual work and one difficult reasoning dead-end; it has a weekly quota.
