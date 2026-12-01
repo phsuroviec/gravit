@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.34.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.35.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -69,26 +69,41 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   another model family or harness when available. QA runs the project's relevant automated checks and
   feasible emulator, simulator, browser, or device flows. Use scoped QA agents when their environments
   are independent. Never report physical-device, live-service, or other unavailable checks as passed.
-  Give the owner exact steps for any required manual check and keep the PR and issue open until the
-  owner reports that check passed, except low-risk work under the run-the-queue protocol below.
-- For reversible, low-risk code or documentation changes, an agent may squash-merge after acceptance
-  criteria and required manual checks pass, documented project gates pass on the exact PR head, and a
-  fresh independent reviewer reports no unresolved material defect. If no independent reviewer is
-  available, do not self-review and merge; ask the owner to review. Confirm current GitHub checks
-  before merging; do not represent an AI review as native GitHub approval or claim server-side
-  enforcement when repository settings lack it. If CI, review, QA, or scope is ambiguous, report the
-  exact gap and hold merge.
-- Owner approval is required before merging authorization/access-control or RLS changes, secrets or
-  signing changes, billing/payment behavior, destructive or high-risk migrations, production
-  configuration/data operations, irreversible actions, or changes with unresolved high-severity
-  findings or missing critical evidence. CI/CD changes that expand permissions, expose credentials,
-  execute untrusted pull-request code with elevated access, change artifact provenance/signing, or
-  control release/deployment are also high-risk and require the applicable security review. Other
-  workflow edits still require a fresh review and relevant checks. Project rules may impose stricter
-  gates.
+- **Standing autonomous squash-merge authority (owner decision 2026-12-01):** Agents have standing
+  authority to squash-merge PRs using their best judgment on readiness and timing — including
+  `risk:high`, authorization/access-control or RLS/security rules, schema/data migrations, backend
+  functions/services, CI/workflow edits, and bug/feature/documentation PRs — without waiting for
+  owner merge approval, and then continue immediately with queued work.
+- Every merge still requires:
+  1. All applicable automated project gates and CI checks green on the exact PR head (or post-rebase
+     head). Confirm current GitHub checks before merging; if CI, review, QA, or scope is ambiguous,
+     report the exact gap and hold merge.
+  2. Required fresh independent review(s) passing with no unresolved High/Critical or material
+     defects. High-risk changes still require cross-family independent review when another model
+     family is available; CI/CD changes that expand permissions, expose credentials, execute
+     untrusted pull-request code with elevated access, change artifact provenance/signing, or
+     control release/deployment also require the applicable security review (other workflow edits
+     still require a fresh review and relevant checks). If a required independent review has not run
+     or no independent reviewer is available, do not self-review and merge — hold the merge until it
+     passes or ask the owner to review. Do not represent an AI review as native GitHub approval or
+     claim server-side enforcement when repository settings lack it.
+  3. Any required physical-device, store-track, or otherwise unavailable manual check recorded with
+     exact steps in the project's owner checklist (for example, `docs/qa/OWNER_CHECKLIST.md`) so it
+     is tracked without blocking the merge (any subsequent failure reopens as a bug).
+- **Hard stops that still require explicit owner approval before merging or executing:**
+  - Failing gates, missing critical evidence, or unresolved High/Critical security or correctness
+    findings.
+  - Secrets, signing keys, or credential rotation.
+  - External releases, store submissions, production promotions, live production deployments, or
+    irreversible destructive operations on live production data (pre-production/staging deploys
+    remain subject to project-specific standing permissions once local/emulator tests pass).
+  - Paid spending, new subscriptions, or irreversible billing/charging changes.
+  Project rules may impose stricter gates.
 - A merge never authorizes release, store submission, production promotion, deployment, credential
   rotation, or another separately gated operation. Those always require owner approval. Merge only
-  after all issue acceptance criteria pass; use GitHub's closing reference so merge closes the issue.
+  after all applicable automated acceptance criteria pass (with any unavailable physical-device or
+  store-track checks recorded in the project's owner checklist); use GitHub's closing reference so
+  merge closes the issue.
   After confirming the PR merged, delete its local and remote feature branch. Preserve the PR as the
   review and change-history record. Keep branches tied to open work: when inspecting branches at
   task start and after each merge, run `bash ../agent-policy/scripts/prune-merged-branches.sh` from the
@@ -402,8 +417,11 @@ reports that limit rather than self-reviewing.
   - `tier:standard`: bounded fixes with a known cause, features with settled decisions, UI, tests.
   - `tier:deep`: open design, concurrency, data semantics, security, auth or rules, migrations.
   - `risk:high`: authorization, security rules, secrets, migrations, billing, production operations,
-    releases. Keeps the default effort; adds a second independent reviewer from another model family
-    and the owner merge gate. Raise effort only after a measured failure.
+    releases. Keeps the default effort; adds a second independent reviewer from another model family.
+    Autonomous squash-merge applies once all gates and cross-family reviews pass, except for the
+    standing hard stops (secrets/signing/credential rotation, external releases/production
+    promotions/irreversible live-data ops, and paid spending/billing). Raise effort only after a
+    measured failure.
   - `needs:owner` (decision, credential or action), `needs:mac` (iOS build or verification: use hosted
     Mac CI; the owner has no Mac), `needs:multimodal` (image or video inspection) block work until
     resolved.
@@ -501,10 +519,16 @@ the harness, say so and apply the one-line summary.
        naming convention before declaring the issue turn complete.
   - **Mid-loop decisions:** take a reversible recommended default and log it on the issue/PR;
     otherwise park the issue in the owner checklist and move to the next one.
-  - **Merge:** low-risk PRs (UI, features, tooling, docs) squash-merge after gates, independent
-    review and automated device QA; the owner's physical-device check moves to the checklist, and a
-    failure reopens as a bug. Auth/rules/RLS, migrations, billing, secrets, production operations
-    and releases still wait for the owner. Delete merged local and remote feature branches.
+  - **Merge:** agents have standing authority to squash-merge PRs (including `risk:high`,
+    auth/rules/RLS, schema/data migrations, backend functions, features, fixes, tooling, and docs)
+    once automated gates, required fresh cross-family independent reviews, and feasible automated
+    device/browser QA pass with no unresolved High/Critical or material defects; unavailable
+    physical-device or store-track checks move to the project's owner checklist, and a failure
+    reopens as a bug. Hard stops still require explicit owner approval: failing gates or unresolved
+    High/Critical findings, secrets/signing/credential rotation, external releases/store
+    submissions/production promotions/irreversible destructive live-data ops, and paid
+    spending/billing/charging changes. Delete merged local and remote feature branches and continue
+    immediately with queued work.
   - **Deliver:** after each merged batch, build and deliver the device build (for example Taildrop)
     without stopping. Keep one owner checklist file (`docs/qa/OWNER_CHECKLIST.md`) with each
     unchecked device check, its steps and the build that carries it; send it at milestones and stop.
