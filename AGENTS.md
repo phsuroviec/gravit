@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.36.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.37.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -205,7 +205,8 @@ and a deliberate project-owned document cleanup to globally increasing startup c
     splits into (full Google AI Pro entitlement, zero marginal cost).
   - Antigravity — Gemini 4 Argon or Carbon at High: about two at a time (included in the full Gemini
     entitlement since 2026-12-01; Argon for multimodal work, Carbon for deep planning).
-  - Kimi — K3.1 Pro, K3, or K2.8: at most one to two at a time (subscription concurrency limit).
+  - Z.ai GLM — `glm` (Claude Code harness on GLM - GLM-5.4): at most one concurrent agent on Lite, one to two
+    on Pro (plan concurrency limit). Never route to `kimi` (retired 2026-12-02).
   - Pi — DeepSeek Flash at High: at most one to two at a time (metered API, bounded; strictly avoid expensive
     DeepSeek Pro).
   - Other models: at most one. Lower any cap further for actual harness, quota or device limits.
@@ -295,9 +296,9 @@ never depends on a chat's scrollback:
 
 | Role | Preferred route | Guardrail |
 | --- | --- | --- |
-| Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, Kimi — K3.1 Pro at High, or Antigravity — Gemini 4 Carbon at High | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
-| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at High, Kimi — K3 / K2.8 at High, Codex — Sol 6.2 / Terra / Luna at Medium, or Claude Sonnet at Medium | Prefer existing subscription access; do not infer remaining quota from the model name. |
-| Cross-family independent review | Two parallel read-only reviewers from separate contexts and different model families, also differing from the implementer (e.g. Claude impl → Kimi + Gemini; Gemini impl → Claude + Kimi; Codex impl → Gemini + Claude/Kimi) | Genuinely independent passes; judge diff and evidence without cross-agent anchoring. Reconcile findings; re-review only the repaired delta. |
+| Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Carbon at High | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
+| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at High, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Sol 6.2 / Terra / Luna at Medium, or Claude Sonnet at Medium | Prefer existing subscription access; do not infer remaining quota from the model name. |
+| Cross-family independent review | Two parallel read-only reviewers from separate contexts and different model families, also differing from the implementer (e.g. Claude impl → GLM + Gemini; Gemini impl → Claude + GLM; Codex impl → Gemini + Claude/GLM) | Genuinely independent passes; judge diff and evidence without cross-agent anchoring. Reconcile findings; re-review only the repaired delta. |
 | Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini 4 Neon and Hydrogen have no parallel-call limit; run about two Argon/Carbon subagents at a time. |
 | Optional API or hackathon-credit route | Pi — `deepseek-flash` at High (levels low/high/max) only after confirming exact endpoint, billing source, available balance/expiry, and a hard spend cap | Strictly avoid expensive `deepseek-pro`. Keep idle while any parameters are unknown. Never silently fall back to metered API use. |
 
@@ -309,7 +310,7 @@ another Gemini 4 model or another family.
 
 Avoid Gemini 3.1 Pro by default. Use it only for a concrete task where preferred models fail or a specific capability gap justifies it, after confirming quota. Do not increase agent count or effort merely to consume a subscription allowance.
 
-Current reviewer availability (owner status 2026-11-24): all configured harnesses (Antigravity Gemini, Claude Code, Codex, Kimi, Pi) are available for cross-family review, chosen by actual headroom. Keep this status until live checks show capacity exhaustion; then adapt route dynamically. Do not assume a subscription change from quota readings alone.
+Current reviewer availability (owner status 2026-11-24, updated 2026-12-02): Antigravity Gemini, Claude Code, Codex and Pi are available for cross-family review, chosen by actual headroom; Z.ai GLM (`glm`) joins once the owner subscribes and a key is installed (Kimi retired 2026-12-02). Keep this status until live checks show capacity exhaustion; then adapt route dynamically. Do not assume a subscription change from quota readings alone.
 
 Check the active picker and official documentation before adding a newly released model or effort level. The runtime model used by an application is a product decision; do not change it merely to obtain a stronger work agent.
 
@@ -319,7 +320,7 @@ Ultra or Max is a reasoning escalation for a concrete hard decision, not a switc
 
 Audit and configure routing around the owner's active resources. Never expose credentials, auth tokens, or passwords, and never automatically purchase additional usage or upgrade tiers:
 
-- **Claude Pro ($20/month):** Claude Code CLI (`claude`), models `claude-opus-5-5` and `claude-sonnet-5-5`. Authenticated via consumer credentials (`~/.claude/.credentials.json`). Default effort Medium (`--effort medium`). Governed by a rolling 5-hour window and weekly quota. Concurrency cap: at most two concurrent agents (~2 max). Quota refusal is a routing fact; pivot to Codex, Kimi, or Antigravity rather than stalling.
+- **Claude Pro ($20/month):** Claude Code CLI (`claude`), models `claude-opus-5-5` and `claude-sonnet-5-5`. Authenticated via consumer credentials (`~/.claude/.credentials.json`). Default effort Medium (`--effort medium`). Governed by a rolling 5-hour window and weekly quota. Concurrency cap: at most two concurrent agents (~2 max). Quota refusal is a routing fact; pivot to Codex, GLM, or Antigravity rather than stalling.
 - **ChatGPT Plus ($20/month):** Codex CLI (`codex`), models `gpt-6.2-sol` (Sol 6.2) and `gpt-6-luna`. Authenticated via consumer tokens (`~/.codex/auth.json`). Default effort Medium (`model_reasoning_effort = "medium"`). Strict rolling 5-hour window. Concurrency cap: at most one concurrent agent (~1 max) to prevent rate limit lockouts. Non-interactive execution via `codex exec -s workspace-write` or `codex review`.
 - **Google AI Pro (annual):** Antigravity CLI (`agy`) and Gemini integrations, authenticated via Antigravity OAuth (`antigravity-oauth-token`). Supported models include:
   - `gemini-3.8-flash`: retired in Antigravity (2026-12-01); `agy` substitutes Gemini 4 Neon. Do not route to it.
@@ -329,12 +330,17 @@ Audit and configure routing around the owner's active resources. Never expose cr
   - `gemini-4-argon` (Low to High): Specialized multimodal & visual inspection, complex reasoning dead-ends. Included in the full Gemini entitlement since 2026-12-01; run about two at a time. Do not spend it on routine text or linting.
   - `gemini-pro-orchestrator`: Native multi-agent plan-and-execute (Neon, Carbon, Argon planner + Hydrogen executor).
   - **Google AI Studio Credits:** Annual Google AI Pro includes $10 USD/month recurring Google Cloud credits (each grant valid 12 months) linked via Google Cloud Billing / AI Studio under the primary subscriber account. These credits automatically absorb Pay-As-You-Go API costs for Gemini models before charging cards. Free tier rate limits (15 RPM / 1M TPM / 1500 RPD) vs paid tier (up to 1000 RPM).
-- **Kimi subscription:** Kimi Code CLI (`kimi`), authenticated via managed OAuth (`managed:kimi-code`). Models include:
-  - `kimi-code/k3.1-pro` (K3.1 Pro, 256k context, efforts low/high/max, default high): Capable of deep/standard implementation and review.
-  - `kimi-code/k3` (K3, 256k context, default high) and `kimi-code/kimi-for-coding` (K2.8 Preview, 1M context, default max): Standard/light implementation and review.
-  - `kimi-code/kimi-for-coding-highspeed` (K2.7 Highspeed, 262k context): Fast routine tasks.
-  - Avoid `k3.1-pro-highspeed` (2x usage cost) unless 1M context is required.
-  - Concurrency cap: at most one to two concurrent agents (~1-2 max).
+- **Z.ai GLM Coding Plan (Lite/Pro/Max, owner may subscribe; 5-hour + weekly credit limits):** `glm` command, a
+  wrapper (`agent-policy/scripts/glm`, installed by `scripts/install-glm.sh` to `~/.local/bin/glm`) that runs the
+  Claude Code harness against Z.ai's Anthropic-compatible endpoint. Owner decision 2026-12-02: Kimi retired; GLM
+  replaces it. Do not route to `kimi` even if it is still installed.
+  - Auth: a Coding Plan API key in `~/.config/glm/env` (`ZAI_API_KEY=...`, mode 600). The wrapper refuses to run
+    without it, never prints it, and never touches `~/.claude/settings.json` (the Claude Pro setup).
+  - `glm-5.4` (GLM-5.4): default for implementation and review. `glm-5.3-flash` (GLM-5.3-Flash): light and
+    mechanical work and the harness's haiku slot. Do not route to `glm-5.3` (costs more credits than 5.4).
+  - Limits: credits per 5-hour window and per week (Lite 2,000/10,000; Pro 12,000/60,000; Max 28,000/140,000);
+    off-peak use costs half (peak is Mon-Fri 14:00-18:00 UTC+8). Usage only in supported tools; no account sharing.
+  - Concurrency cap: one project at a time on Lite, one to two on Pro. Headless: `glm -p "<prompt>" < /dev/null`.
 - **Pi harness:** Pi CLI (`pi`), default model `deepseek-flash` at High thinking. Authenticated via DeepSeek API key. Metered pay-as-you-go ($0.14-$0.28 / 1M tokens). Keep strictly bounded with spend caps; strictly avoid expensive `deepseek-pro` usage.
 
 ### Cross-family independent reviewers
@@ -342,28 +348,28 @@ Audit and configure routing around the owner's active resources. Never expose cr
 Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires genuine verification:
 
 - **Two independent cross-family reviewers:** Prefer two independent reviewers from different model families, ideally also different from the implementing model's family:
-  - **Claude implementation** (Anthropic) → Reviewer 1: Kimi (Moonshot), Reviewer 2: Gemini (Google).
-  - **Gemini implementation** (Google) → Reviewer 1: Claude (Anthropic), Reviewer 2: Kimi (Moonshot) or Codex (OpenAI).
-  - **Codex implementation** (OpenAI) → Reviewer 1: Gemini (Google), Reviewer 2: Claude (Anthropic) or Kimi (Moonshot).
-  - **Kimi implementation** (Moonshot) → Reviewer 1: Gemini (Google), Reviewer 2: Claude (Anthropic) or Codex (OpenAI).
-  - **Pi DeepSeek implementation** (DeepSeek) → Reviewer 1: Gemini (Google), Reviewer 2: Claude (Anthropic) or Kimi (Moonshot).
+  - **Claude implementation** (Anthropic) → Reviewer 1: GLM (Z.ai), Reviewer 2: Gemini (Google).
+  - **Gemini implementation** (Google) → Reviewer 1: Claude (Anthropic), Reviewer 2: GLM (Z.ai) or Codex (OpenAI).
+  - **Codex implementation** (OpenAI) → Reviewer 1: Gemini (Google), Reviewer 2: Claude (Anthropic) or GLM (Z.ai).
+  - **GLM implementation** (Z.ai) → Reviewer 1: Gemini (Google), Reviewer 2: Claude (Anthropic) or Codex (OpenAI).
+  - **Pi DeepSeek implementation** (DeepSeek) → Reviewer 1: Gemini (Google), Reviewer 2: Claude (Anthropic) or GLM (Z.ai).
 - **Headroom and availability adaptation:** When a preferred family is in cooldown, at capacity, or hitting rate limits, adapt dynamically to the remaining available families with headroom. If only one other family is available, report that constraint honestly rather than self-reviewing or pretending two independent reviews occurred.
 - **Genuine independence:** Run separate review passes in isolated contexts. Reviewers must never see each other's assessments, comments, or conclusions; no shared history and no rubber-stamping.
 - **Comprehensive review scope:** Each reviewer evaluates correctness, security, architecture, regressions, and maintainability against the original issue and spec.
 - **Reconciliation and verification:** The orchestrator reconciles conflicting findings between the two reviewers. Required repairs must be verified by re-reviewing only the repaired delta, not the whole file tree.
-- **Cost and quota discipline:** Do not spend premium-model quotas (Opus 5.5, Sol 6.2, Argon) on trivial reviews (docs, typos, minor tooling). Use capable lower-cost models (Gemini 4 Hydrogen or Neon, Kimi K2.8/K3, Codex Luna, Claude Sonnet, DeepSeek Flash) for routine review passes. Reserve premium reviewers for `tier:deep` and `risk:high`.
+- **Cost and quota discipline:** Do not spend premium-model quotas (Opus 5.5, Sol 6.2, Argon) on trivial reviews (docs, typos, minor tooling). Use capable lower-cost models (Gemini 4 Hydrogen or Neon, GLM-5.3-Flash or GLM-5.4, Codex Luna, Claude Sonnet, DeepSeek Flash) for routine review passes. Reserve premium reviewers for `tier:deep` and `risk:high`.
 
 ### Adaptive usage and cost management
 
 - **Hierarchy of spend:**
   1. Flat-rate subscription with the broadest entitlement: Antigravity Gemini 4 (Neon, Hydrogen, Carbon, Argon; zero marginal cost).
-  2. Flat-rate subscriptions with rolling windows: Claude Pro, ChatGPT Plus, Kimi subscription.
+  2. Flat-rate subscriptions with rolling windows: Claude Pro, ChatGPT Plus, Z.ai GLM Coding Plan (5-hour and weekly credits, once subscribed).
   3. Included recurring developer credits: Google AI Studio $10/month credit (absorbed before card charges).
   4. Low-cost metered API: Pi DeepSeek Flash, strictly bounded by an explicit spend cap.
   5. Strictly prohibited: Expensive metered models (`deepseek-pro`), un-capped API usage, or automatic purchases.
 - **Quota balancing:** Avoid exhausting a single provider when other suitable providers have available capacity. Distribute work across families based on live availability.
 - **Complexity matching:** Lightweight models handle routine issue triage, documentation, mechanical edits, and straightforward implementation. Stronger models are reserved for complex implementation, debugging, architecture, and difficult review findings.
-- **Live availability checks:** Check live availability through supported mechanisms (`agy models`, `codex doctor`, `pi auth check`, `kimi doctor`, or a 1-token test call) without inventing remaining quota estimates.
+- **Live availability checks:** Check live availability through supported mechanisms (`agy models`, `codex doctor`, `pi auth check`, `glm -p "Reply with OK" < /dev/null`, or a 1-token test call) without inventing remaining quota estimates.
 - **Graceful fallback:** When a provider returns a rate limit (429) or quota refusal, pivot in the same turn and log the pivot route. Never silently substitute expensive paid API calls for exhausted subscription access.
 
 ### Coordinating harness selection
@@ -390,9 +396,9 @@ drop a gate.
 
 Pivot in the same turn and say which route you used:
 
-- implementation and bounded repair: Codex (`codex exec -s workspace-write`), Kimi (`kimi -p`), or
+- implementation and bounded repair: Codex (`codex exec -s workspace-write`), GLM (`glm -p`), or
   Antigravity (`agy -p`);
-- review: whichever family has headroom and differs from the implementer (Codex, Kimi, agy Gemini, Claude
+- review: whichever family has headroom and differs from the implementer (Codex, GLM, agy Gemini, Claude
   Code when its limits have reset);
 - never fall back to metered API spend to "keep going" unless the owner has set an explicit spend cap for it.
 
@@ -425,7 +431,7 @@ reports that limit rather than self-reviewing.
   - `needs:owner` (decision, credential or action), `needs:mac` (iOS build or verification: use hosted
     Mac CI; the owner has no Mac), `needs:multimodal` (image or video inspection) block work until
     resolved.
-- **Routing table** (owner decisions 2026-11-14, revised 2026-11-17, 2026-11-24). Names mean the latest model of
+- **Routing table** (owner decisions 2026-11-14, revised 2026-11-17, 2026-11-24, 2026-12-02). Names mean the latest model of
   that family, so a version bump changes nothing here:
 
   | Model | Route | Effort | Tiers |
@@ -435,8 +441,8 @@ reports that limit rather than self-reviewing.
   | Sol 6.2 | Codex (GPT) | Medium | deep, standard, light |
   | Terra | Codex (GPT) | Medium | standard, light |
   | Luna | Codex (GPT) | Medium | light |
-  | Kimi K3.1 Pro | Kimi Code (`kimi-code/k3.1-pro`) | High | deep, standard, light |
-  | Kimi K2.8 / K3 | Kimi Code (`kimi-code/kimi-for-coding`, `k3`) | High | standard, light |
+  | GLM-5.4 | `glm` (Claude Code harness on GLM, `glm-5.4`) | Default | light (new family; cross-family reviewer now) |
+  | GLM-5.3-Flash | `glm --model glm-5.3-flash` | Default | light |
   | Gemini 4 Carbon | Antigravity (`gemini-4-carbon`) | High | deep, standard |
   | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | High | standard, light (preferred Gemini for standard work, review, research; default coordinator) |
   | Gemini 4 Hydrogen | Antigravity (`gemini-4-hydrogen`) | High | standard, light (preferred Gemini for light, mechanical work) |
@@ -444,7 +450,9 @@ reports that limit rather than self-reviewing.
   | DeepSeek Flash | Pi, `deepseek-flash` (metered API, bounded; levels low/high/max) | High | light |
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
-  not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, Kimi K3.1 Pro, or Gemini 4 Carbon.
+  not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Carbon.
+  Owner decision 2026-12-02: Kimi retired; GLM replaces it. GLM starts at `tier:light` for implementation and is
+  eligible now as a cross-family reviewer (Z.ai family). Do not route to `kimi` even if it is still installed.
   DeepSeek Pro is not routed by default (API cost); use it only when the owner names it. A new model family
   starts at `tier:light`. Record each review rejection or test escape on the PR with the model and tier; move
   a model in this table when its record supports it.
@@ -476,17 +484,16 @@ the harness, say so and apply the one-line summary.
 - **Skill catalog and discovery directories:** `skill-catalog.md`.
 - **Run the queue** ("run the queue", "Work through the open GitHub issues"; also "continue through issues",
   "work through open issues", "keep going", "work next issues", "gun it", or "continue"/"proceed" while issues
-  are queued). Owner decisions 2026-11-14, 2026-11-17, 2026-11-24. Current project only. Intelligently
+  are queued). Owner decisions 2026-11-14, 2026-11-17, 2026-11-24, 2026-12-02. Current project only. Intelligently
   coordinate the complete development, testing, review, and delivery workflow continuously:
   - **Start: fan out, do not serialise.** Assign eligible open issues to separate agents on the best harness
     for each issue's tier. Run independent issues concurrently within concurrency limits, keeping the active
     chat as orchestrator only (plan, worktree map, integration, review reconciliation, gates, merge, delivery).
     - `tier:deep` / `risk:high` (complex issues) → Claude Code Opus 5.5 (`claude --model claude-opus-5-5 --effort medium`),
-      Codex Sol 6.2 (`codex exec -m gpt-6.2-sol`), Kimi K3.1 Pro (`kimi -m kimi-code/k3.1-pro`), or
-      Gemini 4 Carbon (`agy --model gemini-4-carbon-high`), one issue per agent, isolated branch and worktree.
-    - `tier:standard` → Codex Sol 6.2 or Terra at medium, Claude Sonnet at medium, Kimi K3 / K2.8 at high,
+      Codex Sol 6.2 (`codex exec -m gpt-6.2-sol`), or Gemini 4 Carbon (`agy --model gemini-4-carbon-high`), one issue per agent, isolated branch and worktree.
+    - `tier:standard` → Codex Sol 6.2 or Terra at medium, Claude Sonnet at medium,
       or Gemini 4 Neon at high.
-    - `tier:light` → Antigravity Gemini 4 Hydrogen at high (Gemini 4 Neon as fallback), Kimi K2.8 at high, Pi DeepSeek Flash at high, or
+    - `tier:light` → Antigravity Gemini 4 Hydrogen at high (Gemini 4 Neon as fallback), GLM-5.3-Flash or GLM-5.4 (`glm`), Pi DeepSeek Flash at high, or
       Codex Luna.
     - Gemini 3.1 Pro only for a concrete capability gap or on the owner's request. Gemini 4 Argon for
       multimodal or visual work and difficult reasoning dead-ends.
