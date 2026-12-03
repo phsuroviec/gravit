@@ -199,12 +199,14 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   investigation, implementation slice, review and QA pass to a clean-context subagent or headless agent
   CLI so the main chat stays small and later prompts in the same session cost less. The orchestrator is
   dispatch-only: plan, file-scope map, gates, reconciliation, merge, delivery. It does the work itself
-  only for a question, a one-step edit, or a status check. Do not spawn an agent solely to satisfy a
+  only for a question, a one-step edit, a status check, or when no isolated subagent or headless agent CLI
+  route exists (see the clean-context rule below). Do not spawn an agent solely to satisfy a
   per-prompt quota.
-- Concurrent subagent cap by the main chat's model (owner decision 2026-11-17, revised 2026-11-24; each
-  subagent or headless agent CLI counts):
-  - Claude Code — Opus 5.5 at Medium: at most two concurrent agents (~2 max; watch 5-hour and weekly limits).
-  - Codex — GPT-6.2 Sol at Medium: at most one concurrent agent (~1 max; strict ChatGPT Plus rolling window).
+- Concurrent subagent cap per worker pool (owner decision 2026-11-17, revised 2026-11-24 and 2026-12-03).
+  Each cap is independent of the orchestrator, and the orchestrator itself is not counted. Each subagent or
+  headless agent CLI counts against the pool it runs on:
+  - Claude Code: at most two concurrent agents (~2 max; watch 5-hour and weekly limits).
+  - Codex: at most one concurrent agent (~1 max; strict ChatGPT Plus rolling window).
   - Antigravity CLI (`agy`) — Gemini 4 Neon or Hydrogen at High: high concurrency, as many as the work
     splits into (full Google AI Pro entitlement, zero marginal cost).
   - Antigravity — Gemini 4 Argon or Carbon at High: about two at a time (included in the full Gemini
@@ -213,11 +215,13 @@ and a deliberate project-owned document cleanup to globally increasing startup c
     on Pro (plan concurrency limit). Never route to `kimi` (retired 2026-12-02).
   - Pi — DeepSeek Flash at High: at most one to two at a time (metered API, bounded; strictly avoid expensive
     DeepSeek Pro).
+  - Pi — Google AI Studio Gemini: at most one at a time (metered credits, within the spend cap).
   - Other models: at most one. Lower any cap further for actual harness, quota or device limits.
 - Never inherit parent chat history. Use an explicit zero-history/context-isolation option and provide
   only a compact task brief with objective, repository and branch, allowed scope, relevant constraints,
-  and acceptance criteria. If the harness cannot guarantee clean context, work directly instead. Do not
-  add a runner or dependency solely to force delegation.
+  and acceptance criteria. If the active harness cannot start an isolated subagent, launch a headless
+  agent CLI of an available harness instead: a fresh process that receives only the brief. Work directly
+  only when no such route exists, and say so. Do not add a runner or dependency solely to force delegation.
 - Require a concise completion record containing outcome, changed files, checks/evidence, risks, and
   owner action. Return that signal only; keep raw exploration and unrelated history out of the handoff.
   The parent remains responsible for integration and claims.
@@ -310,7 +314,7 @@ Gemini worker preference (owner decisions 2026-11-29, 2026-12-01): Gemini 3.8 Fl
 (2026-12-01). Gemini 4 Hydrogen is the fast, cheap route for light and mechanical tasks; Gemini 4 Neon is the
 stronger route (roughly Opus-class) for standard implementation, review and research; Gemini 4 Carbon
 stays for deep planning. When one Gemini 4 model is at capacity, fall back to
-another Gemini 4 model or another family.
+another Gemini 4 model of the same tier; across families, follow the harness failover waterfall.
 
 Avoid Gemini 3.1 Pro by default. Use it only for a concrete task where preferred models fail or a specific capability gap justifies it, after confirming quota. Do not increase agent count or effort merely to consume a subscription allowance.
 
@@ -324,7 +328,7 @@ Ultra or Max is a reasoning escalation for a concrete hard decision, not a switc
 
 Audit and configure routing around the owner's active resources. Never expose credentials, auth tokens, or passwords, and never automatically purchase additional usage or upgrade tiers:
 
-- **Claude Pro ($20/month):** Claude Code CLI (`claude`), models `claude-opus-5-5` and `claude-sonnet-5-5`. Authenticated via consumer credentials (`~/.claude/.credentials.json`). Default effort Medium (`--effort medium`). Governed by a rolling 5-hour window and weekly quota. Concurrency cap: at most two concurrent agents (~2 max). Quota refusal is a routing fact; pivot to Codex, GLM, or Antigravity rather than stalling.
+- **Claude Pro ($20/month):** Claude Code CLI (`claude`), models `claude-opus-5-5` and `claude-sonnet-5-5`. Authenticated via consumer credentials (`~/.claude/.credentials.json`). Default effort Medium (`--effort medium`). Governed by a rolling 5-hour window and weekly quota. Concurrency cap: at most two concurrent agents (~2 max). Quota refusal is a routing fact; continue down the harness failover waterfall rather than stalling.
 - **ChatGPT Plus ($20/month):** Codex CLI (`codex`), models `gpt-6.2-sol` (Sol 6.2) and `gpt-6-luna`. Authenticated via consumer tokens (`~/.codex/auth.json`). Default effort Medium (`model_reasoning_effort = "medium"`). Strict rolling 5-hour window. Concurrency cap: at most one concurrent agent (~1 max) to prevent rate limit lockouts. Non-interactive execution via `codex exec -s workspace-write` or `codex review`.
 - **Google AI Pro (annual):** Antigravity CLI (`agy`) and Gemini integrations, authenticated via Antigravity OAuth (`antigravity-oauth-token`). Supported models include:
   - `gemini-3.8-flash`: retired in Antigravity (2026-12-01); `agy` substitutes Gemini 4 Neon. Do not route to it in `agy`; the Pi Google AI Studio pool still lists it.
@@ -371,7 +375,8 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
 - **Hierarchy of spend** (owner decision 2026-12-03):
   1. Flat-rate subscriptions first and balanced across families: Claude Pro, ChatGPT Plus, Google AI Pro / agy,
      Z.ai GLM Coding Plan (yearly).
-  2. Google AI Studio $10/month credit, then low-cost metered Pi DeepSeek Flash, each only within an explicit spend cap.
+  2. Metered routes, each only within an explicit spend cap, in failover order: Pi DeepSeek Flash, then Pi on
+     Google AI Studio (the $10/month credit absorbs its cost first).
   3. Strictly prohibited: Expensive metered models (`deepseek-pro`), un-capped API usage, or automatic purchases.
 - **Quota balancing:** Spread usage across families (owner decision 2026-12-03). Assign each worker to the family whose
   headroom fits the tier, rotating deliberately across the flat-rate pools — (a) Claude Code on Claude Pro,
@@ -383,17 +388,15 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
   spend cap.
 - **Complexity matching:** Lightweight models handle routine issue triage, documentation, mechanical edits, and straightforward implementation. Stronger models are reserved for complex implementation, debugging, architecture, and difficult review findings.
 - **Live availability checks:** Check live availability through supported mechanisms (`agy models`, `codex doctor`, `pi auth check`, `glm -p "Reply with OK" < /dev/null`, or a 1-token test call) without inventing remaining quota estimates.
-- **Graceful fallback:** When a provider returns a rate limit (429) or quota refusal, pivot in the same turn and log the pivot route. Never silently substitute expensive paid API calls for exhausted subscription access.
+- **Graceful fallback:** When a provider returns a rate limit (429) or quota refusal, pivot down the harness failover waterfall in the same turn and log the pivot route. Never silently substitute expensive paid API calls for exhausted subscription access.
 
-### Coordinating harness selection
-
-Evaluating orchestration entry points across multi-provider coordination, issue delegation, progress tracking, git worktree/branch management, concurrency enforcement, policy preservation, unattended reliability, and overhead costs:
+### Orchestration and harness failover
 
 - **Any harness orchestrates** (owner decision 2026-12-03). Claude Code Opus 5.5 at Medium works well as the
   orchestrator and is acceptable because the orchestrator is dispatch-only. When Claude usage is low or the
   owner is on another harness, any harness orchestrates under the same rules. There is no default coordinating harness.
-- **agy note:** Antigravity has native background task execution (`run_command`, `manage_task`), workflow scripts (`run_workflow`), subagent context isolation (`invoke_subagent`), and Git worktree handling. Use them when `agy` orchestrates; they are an option, not a mandate.
-- **Harness failover waterfall** (owner decision 2026-12-03): 1 Claude Code → 2 Codex → 3 agy Gemini → 4 GLM (`glm`) → 5 Pi DeepSeek Flash (metered, capped) → 6 Pi Google AI Studio Gemini (metered/credits, capped). It is the order for the owner's main chat when a harness runs out of usage, and the routing order when a worker's first-choice family is exhausted. It is a fallback order, not a rule to concentrate work on the first harness. On a switch, write the handoff as the context handoff protocol says.
+- **agy note:** Antigravity has native background task execution (`run_command`, `manage_task`), workflow scripts (`run_workflow`), subagent context isolation (`invoke_subagent`), and Git worktree handling. They are optional helpers when `agy` orchestrates, not a requirement.
+- **Harness failover waterfall** (owner decision 2026-12-03): 1 Claude Code → 2 Codex → 3 agy Gemini → 4 GLM (`glm`) → 5 Pi DeepSeek Flash (metered, capped) → 6 Pi Google AI Studio Gemini (metered/credits, capped). It is the one fallback order: for the owner's main chat when a harness runs out of usage, and for a worker when its first-choice family is exhausted (try every other route in this order, wrapping to the top, and skip routes not eligible for the issue's tier or without headroom). It is a fallback order, not a rule to concentrate work on the first harness. On a switch, write the handoff as the context handoff protocol says.
 - **The coordinator role:** The orchestrator owns the plan, file-scope map, issue delegation, concurrency enforcement, cross-family review reconciliation, test gates, commits, PRs, and delivery. Delegated workers never commit, push, or self-approve.
 
 ### Provider availability is checked, not assumed
@@ -410,10 +413,10 @@ drop a gate.
 
 Pivot in the same turn and say which route you used:
 
-- implementation and bounded repair: Codex (`codex exec -s workspace-write`), GLM (`glm -p`), or
-  Antigravity (`agy -p`);
-- review: whichever family has headroom and differs from the implementer (Codex, GLM, agy Gemini, Claude
-  Code when its limits have reset);
+- implementation and bounded repair: the next route in the harness failover waterfall that has headroom
+  (`codex exec -s workspace-write`, `agy -p`, `glm -p`), skipping routes not eligible for the issue's tier;
+- review: the next family in the harness failover waterfall that has headroom and differs from the
+  implementer and from the other reviewer (one model family counts once, whatever harness reaches it);
 - never fall back to metered API spend to "keep going" unless the owner has set an explicit spend cap for it.
 
 Delegation is the default, not an escalation. Hand reviews and bounded implementation slices to separate
@@ -445,13 +448,13 @@ reports that limit rather than self-reviewing.
   - `needs:owner` (decision, credential or action), `needs:mac` (iOS build or verification: use hosted
     Mac CI; the owner has no Mac), `needs:multimodal` (image or video inspection) block work until
     resolved.
-- **Routing table** (owner decisions 2026-11-14, revised 2026-11-17, 2026-11-24, 2026-12-02). Names mean the latest model of
+- **Routing table** (owner decisions 2026-11-14, revised 2026-11-17, 2026-11-24, 2026-12-02, 2026-12-03). Names mean the latest model of
   that family, so a version bump changes nothing here:
 
   | Model | Route | Effort | Tiers |
   | --- | --- | --- | --- |
   | Opus 5.5 | Claude Code | Medium | deep (and `risk:high`); standard/light only when the other pools are exhausted |
-  | Sonnet | Claude Code | Medium | light |
+  | Sonnet | Claude Code | Medium | standard, light |
   | Sol 6.2 | Codex (GPT) | Medium | deep (and `risk:high`); standard/light only when the other pools are exhausted |
   | Terra | Codex (GPT) | Medium | standard, light |
   | Luna | Codex (GPT) | Medium | light |
@@ -461,6 +464,7 @@ reports that limit rather than self-reviewing.
   | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | High | standard, light (preferred Gemini for standard work, review, research) |
   | Gemini 4 Hydrogen | Antigravity (`gemini-4-hydrogen`) | High | standard, light (preferred Gemini for light, mechanical work) |
   | Gemini 4 Argon | Antigravity (`gemini-4-argon`) | High | multimodal, visual QA, deep architectural dead-end |
+  | Gemini (AI Studio) via Pi | Pi | High | light; multimodal fallback (gemini-4-argon) when agy Argon is out; within the spend cap |
   | DeepSeek Flash | Pi, `deepseek-flash` (metered API, bounded; levels low/high/max) | High | light |
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
@@ -470,15 +474,19 @@ reports that limit rather than self-reviewing.
   DeepSeek Pro is prohibited (API cost); do not route to it. A new model family
   starts at `tier:light`. Record each review rejection or test escape on the PR with the model and tier; move
   a model in this table when its record supports it.
-- **Run the queue** takes open issues whose tier the active model may take and that carry no `needs:*`
-  label. If an issue proves harder than its tier, relabel it with a one-line reason and move on.
+- **Run the queue** takes open issues whose tier at least one available worker route with headroom can
+  take and that carry no `needs:*` label. The orchestrator's own model or tier does not filter the queue.
+  If an issue proves harder than its tier, relabel it with a one-line reason and move on.
 - **A new family or a tier change edits this table and the label descriptions in
   `ensure-issue-labels.sh`, then reruns the script per project. Never relabel issues for a model change.**
 
 ### Multimodal, visual, and quota-asymmetric routing
 
-- **Multimodal & Image CLI Category:** Treat Gemini 4 Argon as a distinct, specialized multimodal and high-reasoning tier within Antigravity. When visual assets or observations are involved — such as photos received via Telegram, screenshots in `.ccgram-uploads/`, UI layout audits, design-system drift checks, or graphical verification — route to multimodal-capable models (`Gemini 4 Argon` or `Claude Opus 5.5`).
-- **Gemini entitlement (2026-12-01):** Gemini 4 Argon and Carbon are now part of the full Gemini entitlement rather than a scarce weekly allocation, and Gemini 3.8 Flash is retired. Still prefer Hydrogen or Neon for routine text generation, shell scripts, lint passes and mechanical edits; Neon and Hydrogen are the high-throughput workhorses, Argon is preferred for visual inspection and hard reasoning, and Carbon for deep planning.
+- **Multimodal & Image CLI Category:** Treat Gemini 4 Argon as a distinct, specialized multimodal and high-reasoning tier within Antigravity. When visual assets or observations are involved — such as photos received via Telegram, screenshots in `.ccgram-uploads/`, UI layout audits, design-system drift checks, or graphical verification — route to
+  multimodal-capable models: Gemini 4 Argon on `agy`, or the same model through Pi on Google AI Studio when
+  `agy` Argon is out. Use Claude Opus 5.5 for multimodal work only when Argon is unavailable.
+- **Gemini entitlement (2026-12-01):** Gemini 4 Argon and Carbon are now part of the full Gemini entitlement rather than a scarce weekly allocation, and Gemini 3.8 Flash is retired in `agy` only (it remains reachable
+  through Pi on Google AI Studio). Still prefer Hydrogen or Neon for routine text generation, shell scripts, lint passes and mechanical edits; Neon and Hydrogen are the high-throughput workhorses, Argon is preferred for visual inspection and hard reasoning, and Carbon for deep planning.
 - **System 1 Fast Decision Layer:** When classifying incoming intents, routing between models, or making instantaneous binary/choice judgments, avoid closed-source paid APIs (such as TypeSafe Jev) when open-source alternatives are available. Prefer local non-autoregressive decision models (e.g. `wfzyx/von` for direct `/v1/systemone` wire compatibility via ModernBERT) or local embedding routers (`aurelio-labs/semantic-router`) that evaluate structured decisions in sub-20ms with zero generation token cost.
 
 ### On-demand policy references
@@ -498,16 +506,18 @@ the harness, say so and apply the one-line summary.
 - **Skill catalog and discovery directories:** `skill-catalog.md`.
 - **Run the queue** ("run the queue", "Work through the open GitHub issues"; also "continue through issues",
   "work through open issues", "keep going", "work next issues", "gun it", or "continue"/"proceed" while issues
-  are queued). Owner decisions 2026-11-14, 2026-11-17, 2026-11-24, 2026-12-02. Current project only. Intelligently
+  are queued). Owner decisions 2026-11-14, 2026-11-17, 2026-11-24, 2026-12-02, 2026-12-03. Current project only. Intelligently
   coordinate the complete development, testing, review, and delivery workflow continuously:
   - **Start: fan out, do not serialise.** Assign eligible open issues to separate agents on the best harness
     for each issue's tier. Run independent issues concurrently within concurrency limits, keeping the active
     chat as orchestrator only (plan, worktree map, integration, review reconciliation, gates, merge, delivery).
     - `tier:deep` / `risk:high` (complex issues) → Claude Code Opus 5.5 (`claude --model claude-opus-5-5 --effort medium`),
       Codex Sol 6.2 (`codex exec -m gpt-6.2-sol`), or Gemini 4 Carbon (`agy --model gemini-4-carbon-high`), one issue per agent, isolated branch and worktree.
-    - `tier:standard` → Codex Terra at medium, Claude Sonnet at medium, or Gemini 4 Neon at high.
-    - `tier:light` → Antigravity Gemini 4 Hydrogen at high (Gemini 4 Neon as fallback), GLM-5.3-Flash or GLM-5.4 (`glm`), Pi DeepSeek Flash at high, or
-      Codex Luna.
+    - `tier:standard` → Gemini 4 Neon, Hydrogen or Carbon at high, Codex Terra at medium, or Claude Sonnet at
+      medium. Opus 5.5 / Sol 6.2 only when the other pools are exhausted.
+    - `tier:light` → Gemini 4 Hydrogen or Neon at high, GLM-5.3-Flash or GLM-5.4 (`glm`), Pi DeepSeek Flash
+      at high, Pi on Google AI Studio, Codex Luna or Terra, or Claude Sonnet. Opus 5.5 / Sol 6.2 only when
+      the other pools are exhausted.
     - Gemini 3.1 Pro only for a concrete capability gap or on the owner's request. Gemini 4 Argon for
       multimodal or visual work and difficult reasoning dead-ends.
     - Pin model and effort whenever the harness allows it (Pi agent frontmatter `model:`,
@@ -631,7 +641,7 @@ the harness, say so and apply the one-line summary.
 - A fresh verifier is read-only unless it finds a defect. It must form its own view from the requirements,
   diff, and evidence instead of accepting the implementer’s conclusion or merely rerunning green tests.
 - Review every PR with fresh read-only verifiers launched in parallel once the diff is stable (owner
-  decision 2026-11-16, for speed), as many as the subagent cap allows (two on Opus, one on Sol, unlimited on agy Gemini 4 Neon or Hydrogen), each with a
+  decision 2026-11-16, for speed), as many as the per worker pool caps allow (two on Claude Code, one on Codex, high on agy Gemini 4 Neon or Hydrogen, about two on Argon or Carbon, one on GLM, one to two on Pi DeepSeek Flash, one on Pi Google AI Studio; the orchestrator is not counted), each with a
   distinct lens: correctness and races, adversarial input and security, and test
   quality against the acceptance criteria. Include another model family when
   available. Merge their findings, repair, then re-review only the delta; repeated identical reviews
