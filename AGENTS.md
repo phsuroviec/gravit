@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.39.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.39.1 | profiles:  -->
 
 ## Shared agent policy
 
@@ -118,6 +118,9 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   them when their ownership or disposability is uncertain. Never force removal or interrupt processes
   automatically. Preserve owner-created, dirty, locked, or uncertain worktrees; if the owner starts using
   one, defer cleanup. After removal, rerun the branch cleanup above with its normal safety checks.
+- After completing work, inspect agent-generated outputs and remove those confirmed disposable using
+  native supported cleanup. Preserve outputs that are active, needed, user-owned, or of uncertain
+  ownership or disposability; do not interrupt processes or force removal.
 
 ### Default skill dispatch
 
