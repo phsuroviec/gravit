@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.38.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.39.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -111,6 +111,13 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   whose PR merged or closed (tip has no later commits), PR-less branches already in the default
   branch, and PR-less `<type>/<issue>-<slug>` branches whose issue is closed (archived first as tag
   `archive/<branch>`). It keeps open-PR branches, other PR-less work and branches in a worktree.
+- After completing work, remove an agent-created worktree only after using native Git metadata and status
+  to confirm it belongs to the intended repository, is unlocked, contains no unretained work, and is
+  clean including untracked and ignored user data. Independently confirm it is inactive and no process
+  is using it; preserve it if either fact is unknown. Treat generated caches conservatively: preserve
+  them when their ownership or disposability is uncertain. Never force removal or interrupt processes
+  automatically. Preserve owner-created, dirty, locked, or uncertain worktrees; if the owner starts using
+  one, defer cleanup. After removal, rerun the branch cleanup above with its normal safety checks.
 
 ### Default skill dispatch
 
