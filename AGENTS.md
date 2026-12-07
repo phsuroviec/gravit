@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.39.1 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.40.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -601,6 +601,15 @@ the harness, say so and apply the one-line summary.
 
 ### Assurance, validation, and handoff
 
+- **Done Means Proven (Real-User Verification)**: "All tests pass" is never accepted as proof of completion.
+  Every implementation turn must produce concrete proof-of-done evidence matching its change type:
+  - **UI / user journeys**: Executed Playwright/emulator test trace, or real screenshot/video artifact, verifying the live flow and layout invariants (no layout shift, minimum 44×44 pt touch target, `tabular-nums` on numbers).
+  - **API / backend / CLI**: Concrete command invocation output with exit code 0 and actual output payload.
+  - **Bug fixes & core logic**: Output from the repository's deterministic check suite (`python3 scripts/check-deterministic.py`) PLUS captured stdout from the red failing test prior to the fix.
+  - **FEATURE_MAP.md synchronization**: Any PR that adds or modifies a user-facing route or screen MUST update the repository's `FEATURE_MAP.md` in the same diff.
+- **One-Way Door vs. Two-Way Door Guardrails**:
+  - Reversible **Two-Way Doors** (bug fixes, refactors, internal tests, styling, local tooling) flow rapidly through automated deterministic checks (`./verify`) without unnecessary human bottlenecks.
+  - Irreversible **One-Way Doors** (live production deploys, database schema/data drops, remote git force pushes, public package/store publishing, secret rotation) are registered in `shared/one-way-doors.json`. Agents are mechanically blocked by `scripts/guard-one-way-door.py` from executing one-way doors unless `ALLOW_ONE_WAY_DOOR=1` is explicitly authorized by the owner.
 - Treat authorization/RLS, secrets, migrations, payment or billed APIs, lifecycle/memory safety,
   financial or point-in-time validity, and irreversible deployments as high-assurance work. Require a
   fresh independent review; use another model family when practical.
@@ -633,8 +642,15 @@ the harness, say so and apply the one-line summary.
 
 ### Test-first development and independent verification
 
+- **Builder ≠ Grader Isolation**: The agent or chat session that implemented code cannot self-certify completion
+  on non-trivial work (`tier:standard`, `tier:deep`, `risk:high`). Review must run in a clean, isolated context
+  without the author's scratchpad bias, rotating across available model families (Claude ↔ Gemini ↔ GLM ↔ Codex).
+  `tier:light` two-way doors may self-certify via passing deterministic checks.
+- **Anti-Tautological Testing**: Tests must verify behavior against independent specifications, invariants, or
+  known fixtures—never mirror implementation constants or assert against un-transformed mock outputs.
+  `expect(x).toBe(x)` or asserting mock return values without intermediate transformations is rejected.
 - For a new behavioral contract that can be specified before implementation, write the focused unit,
-  integration, or contract test first; observe its failure; implement the smallest change that passes;
+  integration, or contract test first; observe its failure (proof-of-red); implement the smallest change that passes;
   then refactor while the test remains green. For a bug, first add a reproducer that fails on the current
   code whenever practical.
 - Derive tests from acceptance criteria and observable behavior, not from the implementation just written.
@@ -659,13 +675,22 @@ the harness, say so and apply the one-line summary.
 
 ### Root-cause wiring (`pstack`)
 
-- **Wiring hierarchy:** fix a recurring mistake at the highest rung that holds: architecture/data shape
-  (bug impossible) → strict types → custom lint rule whose message states the fix → automated test →
-  Markdown instructions last. A tool or wrapper error that names the fix counts as the lint rung. When
-  the same friction recurs, propose a separate investment batch (clearer tool errors, a new tool or
-  MCP server, a restructure) for owner selection instead of adding more prose.
+- **Wiring hierarchy:** fix a recurring mistake at the highest rung that holds:
+  1. Architecture / Data shape (bug impossible to express)
+  2. Strict types (compile-time rejection)
+  3. Deterministic static checks (custom linter, AST check, or `check-deterministic.py` rule)
+  4. Automated behavioral / invariant tests (verified red-then-green)
+  5. Markdown instructions / AGENTS.md (strictly last resort)
+  A tool or wrapper error that names the fix counts as the lint rung. When the same friction recurs,
+  propose a separate investment batch for owner selection instead of adding more prose.
+- **Correction-to-Check Pipeline**: Whenever a user corrects an agent mistake or a bug recurs:
+  - Never merely append prose to AGENTS.md.
+  - Construct a deterministic check at Rung 1, 2, 3, or 4.
+  - Prove the check fails red by intentionally breaking the code or feeding a failing fixture.
+  - Restore the fix and prove the check passes green.
 - **No workarounds or excuse comments:** fix the producer, never patch symptoms in the UI/consumer layer.
-  Comments excusing hacks (e.g. `// temporary workaround`) are banned; future agents copy them.
+  Comments excusing hacks (e.g. `// temporary workaround`) and bare suppressions (`@Suppress`, `@ts-ignore`,
+  `eslint-disable`) are banned unless linked to a tracked issue (`#123`).
 - **Single way:** one folder per feature; no second way to do the same task, manual sync lists, or
   imports of another module's internals.
 - **Delete before you add; 2-strike rule:** strip dead workarounds before adding code. After two failed
