@@ -1,2 +1,17 @@
 #!/bin/sh
-exec sh scripts/check-secrets.sh
+# Staged secret scan, then the shared deterministic policy gate.
+sh scripts/check-secrets.sh || exit 1
+
+# --- agent-policy deterministic gate (v1.40.0). Bypass: git commit --no-verify ---
+POLICY_ROOT="${AGENT_POLICY_ROOT:-$(cd "$(git rev-parse --show-toplevel)/.." && pwd)/agent-policy}"
+DET_SCAN="$POLICY_ROOT/scripts/check-deterministic.py"
+if [ -f "$DET_SCAN" ]; then
+  DET_PY=$(command -v python3 || command -v python || true)
+  if [ -n "$DET_PY" ]; then
+    "$DET_PY" "$DET_SCAN" --repo "$(git rev-parse --show-toplevel)" --staged || exit 1
+  else
+    echo "pre-commit: python not found; skipping deterministic gate" >&2
+  fi
+else
+  echo "pre-commit: agent-policy not found at $POLICY_ROOT; skipping deterministic gate" >&2
+fi
