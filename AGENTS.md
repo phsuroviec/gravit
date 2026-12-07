@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.40.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.41.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -142,6 +142,31 @@ and a deliberate project-owned document cleanup to globally increasing startup c
 - **New features or changed contracts:** use `grill-me` for unresolved strategic choices, then `to-spec`
   and `to-tickets`; obtain the existing spec/seam approval once, then plan and implement with `tdd`
   where appropriate. Reuse settled decisions; do not manufacture questions or repeat approval gates.
+- **Automatic anti-slop lifecycle (default-on without slash commands):**
+  1. *Pre-implementation ambiguity & architecture gates:* Automatically invoke `grill-me` (1–3 numbered questions with recommended defaults, one round) whenever a request is ambiguous, has unstated assumptions, or involves 2+ architectural trade-offs. Automatically invoke `improve-codebase-architecture` to explore and present an architecture refactor plan before editing if a change touches 4+ modules, introduces circular dependencies, or modifies shared boundaries.
+  2. *During implementation:* Enforce the `chisle` ladder (existing code -> stdlib -> platform -> installed dep -> minimal working diff) and deterministic linters/typechecks as hard gates.
+  3. *UI 3-stage anti-slop pipeline:* For any UI/frontend edit, automatically sequence:
+     - Stage 1 (Slop Detection & Direction): Verify against `impeccable` craft floor and 62 anti-patterns (or `taste-skill`) to eliminate generic AI card soup, gratuitous purple gradients, and meaningless whitespace.
+     - Stage 2 (Layout, Typography & A11y Polish): Apply `interface-skills` (`better-layout`, `better-typography`, `fixing-accessibility`, 44×44 pt minimum touch targets, `tabular-nums` for numbers).
+     - Stage 3 (Purposeful Motion Review): Apply Emil Kowalski's rules (`animate-expo` / `review-animations`). Prune non-essential animations with `remove-animations`; ensure 60fps compositor-only transforms and full interruptibility.
+  4. *Post-implementation fresh-context deslop & quality review:*
+     - Run `deslop` on the branch diff to strip AI junk comments, redundant try/catches on trusted paths, and lazy `any` casts before review.
+     - Fresh-context cross-family independent reviewers evaluate diffs against `thermo-nuclear-code-quality-review` standards: presumptive rejection of PRs that push files over 1,000 lines, introduce ad-hoc spaghetti `if` branching into shared paths, or preserve accidental complexity when a code-judo simplification could delete it.
+  5. *Pre-completion verification:* Run the repository's verification skill (`verify-<app>`) or `reticle` driving live user flows. Require Done Means Proven evidence (red failing test stdout + green pass, or live command output with exit code 0) before completion.
+- **Natural-language intent routing table:**
+  Map plain-English Telegram phrasing to underlying specialist skills without requiring slash syntax, loading bodies on-demand:
+
+  | Natural Telegram phrase / user intent | Target skill | Lifecycle phase | Loading mode |
+  | --- | --- | --- | --- |
+  | *"grill me"*, *"interview me"*, *"stress test this"*, *"let's build X"* (ambiguous) | `grill-me` | Pre-implementation | Inline round (1–3 Qs with defaults) |
+  | *"audit the architecture"*, *"check dependencies"*, *"is this tangled"*, touches ≥4 modules | `improve-codebase-architecture` | Pre-implementation | Read-only scan + HTML/Mermaid plan |
+  | *"deslop this"*, *"clean up slop"*, *"strip AI comments"*, *"clean the diff"* | `deslop` | Post-implementation | Automated diff cleanup pass |
+  | *"nuclear review"*, *"strict review"*, *"harsh quality review"*, *"thermonuclear"* | `thermo-nuclear-code-quality-review` | Code review | Fresh-context subagent |
+  | *"polish the UI"*, *"fix the design"*, *"make this look good"*, *"frontend cleanup"* | 3-stage UI pipeline (`impeccable` → `interface-skills` → `emil-design-eng`) | UI implementation | Sequential on-demand guidance |
+  | *"check animation"*, *"prune motion"*, *"too bouncy"*, *"smooth this out"* | `review-animations` / `remove-animations` | Stage 3 UI | On-demand review / prune |
+  | *"verify it for real"*, *"prove it works"*, *"test user journey"* | `verify-<app>` / `reticle` | Verification gate | Real execution + evidence capture |
+  | *"create verification skill"*, *"set up app verification"* | `create-verification-skill` | Tooling / Setup | Repo-local `.agents/skills/verify-<app>` |
+  | *"update oxlint"*, *"anti-slop lint"*, *"strict lint"* | `install-anti-slop` / `migrate-oxlint-config` | Deterministic gate | Configuration update |
 - **Substantial multi-step work:** use `planning-with-files` when available and keep one selected task
   plan/current findings. Otherwise maintain a small repository-local plan. Do not create parallel plans
   for the same task or load a full planning package for a one-step edit.
@@ -666,10 +691,11 @@ the harness, say so and apply the one-line summary.
   tests alone do not substitute for independent verification on a high-assurance batch.
 - A fresh verifier is read-only unless it finds a defect. It must form its own view from the requirements,
   diff, and evidence instead of accepting the implementer’s conclusion or merely rerunning green tests.
+- Prior to review, run a `deslop` pass on the stabilized diff to strip unneeded comments, redundant defensive checks, and lazy `any` casts.
 - Review every PR with fresh read-only verifiers launched in parallel once the diff is stable (owner
   decision 2026-11-16, for speed), as many as the per worker pool caps allow (two on Claude Code, one on Codex, high on agy Gemini 4 Neon or Hydrogen, about two on Argon or Carbon, one on GLM, one to two on Pi DeepSeek Flash, one on Pi Google AI Studio; the orchestrator is not counted), each with a
-  distinct lens: correctness and races, adversarial input and security, and test
-  quality against the acceptance criteria. Include another model family when
+  distinct lens: correctness and races, adversarial input and security, and maintainability / structural quality
+  against `thermo-nuclear-code-quality-review` standards (reject files crossing 1,000 lines, reject random spaghetti `if` branching, and require code judo). Include another model family when
   available. Merge their findings, repair, then re-review only the delta; repeated identical reviews
   without a new risk signal waste time. Implementation stays with one agent per file scope.
 
