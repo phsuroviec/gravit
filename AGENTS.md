@@ -424,6 +424,7 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
 - **Complexity matching:** Lightweight models handle routine issue triage, documentation, mechanical edits, and straightforward implementation. Stronger models are reserved for complex implementation, debugging, architecture, and difficult review findings.
 - **Live availability checks:** Check live availability through supported mechanisms (`agy models`, `codex doctor`, `pi auth check`, `glm -p "Reply with OK" < /dev/null`, or a 1-token test call) without inventing remaining quota estimates.
 - **Graceful fallback:** When a provider returns a rate limit (429) or quota refusal, pivot down the harness failover waterfall in the same turn and log the pivot route. Never silently substitute expensive paid API calls for exhausted subscription access.
+- **DeepSeek peak gate (2026-12-09):** DeepSeek's peak-price window is 00:30–16:30 UTC (off-peak 16:30–00:30 UTC). Before any DeepSeek route, run `scripts/check-deepseek-peak.py`; it exits 3 at peak. Launch `omp`/`pi` through `scripts/omp-guarded`/`scripts/pi-guarded`, which refuse a DeepSeek model during peak. At peak, tell the owner and switch to another available family; never silently continue.
 
 ### Orchestration and harness failover
 
