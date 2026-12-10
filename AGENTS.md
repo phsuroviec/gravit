@@ -281,6 +281,14 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   remaining context or usage is unlikely to close it. Finish the current atomic slice when safe; otherwise
   stop at a clean checkpoint with the exact next step, evidence, blockers, branch/HEAD, and uncommitted
   state recorded in the project handoff.
+- Launch every headless worker or reviewer CLI (`glm -p`, `codex exec`, `agy -p`, `ccgram-opencode-run`, `pi`)
+  as a harness-tracked background task (Claude Code: Bash `run_in_background`), never with a bare `&` or `nohup`:
+  only a tracked task wakes the orchestrator when it exits. Never end a turn "waiting" on a process that nothing
+  tracked will report (seen 2026-12-10: a GLM review finished at 04:57 and sat unread for two hours).
+  Enforced: scripts/hooks/worker_cli_guard.py (Claude Code PreToolUse hook on Bash, registered in
+  ~/.claude/settings.json; cases in scripts/hooks/test_worker_cli_guard.py) blocks an untracked agent-CLI
+  launch, and blocks every agent-CLI launch inside a worker. Headless glm runs and ccgram-opencode-run mark
+  their runs AGENT_WORKER=1 and put scripts/worker-shims first on PATH, so a worker's agent CLIs exit 126.
 - Use harness-native status or wait tools when available, but a portable handoff plus a committed batch
   boundary is the cross-harness continuation mechanism. Do not depend on a generic watcher or background
   mutation system to preserve project state.
