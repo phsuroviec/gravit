@@ -248,6 +248,8 @@ and a deliberate project-owned document cleanup to globally increasing startup c
     entitlement since 2026-12-01; Argon for multimodal work, Carbon for deep planning).
   - Z.ai GLM — `glm` (Claude Code harness on GLM - GLM-5.4): at most one concurrent agent on Lite, one to two
     on Pro (plan concurrency limit). Never route to `kimi` (retired 2026-12-02).
+  - OpenCode Go — `ccgram-opencode-run` (`opencode-go/deepseek-v4.1-flash`): at most one at a time (the
+    wrapper holds a lock).
   - Pi — DeepSeek Flash at High: at most one to two at a time (metered API, bounded; strictly avoid expensive
     DeepSeek Pro).
   - Pi — Google AI Studio Gemini: at most one at a time (metered credits, within the spend cap).
@@ -384,6 +386,14 @@ Audit and configure routing around the owner's active resources. Never expose cr
   - Limits: credits per 5-hour window and per week (Lite 2,000/10,000; Pro 12,000/60,000; Max 28,000/140,000);
     off-peak use costs half (peak is Mon-Fri 14:00-18:00 UTC+8). Usage only in supported tools; no account sharing.
   - Concurrency cap: one concurrent agent (Lite plan; one to two only after an upgrade to Pro). Headless: `glm -p "<prompt>" < /dev/null`.
+- **OpenCode Go plan (owner decision 2026-12-10):** `opencode` CLI on the OpenCode Go subscription. Key in
+  `~/.config/opencode/env` (`OPENCODE_API_KEY=...`, mode 600); never send it through Telegram.
+  - Default model `opencode-go/deepseek-v4.1-flash`. Other Go models are hand-pick only, never a default or
+    failover landing (Kimi/GLM-family training risk).
+  - Account settings: Data training off, Global regions off (EU/US hosting only), Use balance off (Go stops at
+    an exhausted allowance instead of charging).
+  - Limits: rolling 5-hour, weekly and monthly meters; read them with `ccgram-opencode-usage`.
+  - Concurrency cap: one. Headless: `ccgram-opencode-run "<prompt>"`.
 - **Pi harness:** Pi CLI (`pi`), default model `deepseek-flash` at High thinking. Authenticated via DeepSeek API key. Metered pay-as-you-go ($0.14-$0.28 / 1M tokens). Keep strictly bounded with spend caps; strictly avoid expensive `deepseek-pro` usage.
 - **Pi on Google AI Studio:** the same `pi` CLI with a Google AI Studio API key (owner decision 2026-12-03). Reachable models:
   `gemini-4-argon`, `gemini-3.8-flash`, `gemini-flash-latest`, other 3.x flash previews. No Gemini 4 Neon, Hydrogen or Carbon on the API.
@@ -432,7 +442,7 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
   orchestrator and is acceptable because the orchestrator is dispatch-only. When Claude usage is low or the
   owner is on another harness, any harness orchestrates under the same rules. There is no default coordinating harness.
 - **agy note:** Antigravity has native background task execution (`run_command`, `manage_task`), workflow scripts (`run_workflow`), subagent context isolation (`invoke_subagent`), and Git worktree handling. They are optional helpers when `agy` orchestrates, not a requirement.
-- **Harness failover waterfall** (owner decision 2026-12-03): 1 Claude Code → 2 Codex → 3 agy Gemini → 4 GLM (`glm`) → 5 Pi DeepSeek Flash (metered, capped) → 6 Pi Google AI Studio Gemini (metered/credits, capped). It is the one fallback order: for the owner's main chat when a harness runs out of usage, and for a worker when its first-choice family is exhausted (try every other route in this order, wrapping to the top, and skip routes not eligible for the issue's tier or without headroom). It is a fallback order, not a rule to concentrate work on the first harness. On a switch, write the handoff as the context handoff protocol says.
+- **Harness failover waterfall** (owner decision 2026-12-03): 1 Claude Code → 2 Codex → 3 agy Gemini → 4 GLM (`glm`) → 5 OpenCode Go (`ccgram-opencode-run`) → 6 Pi DeepSeek Flash (metered, capped) → 7 Pi Google AI Studio Gemini (metered/credits, capped). It is the one fallback order: for the owner's main chat when a harness runs out of usage, and for a worker when its first-choice family is exhausted (try every other route in this order, wrapping to the top, and skip routes not eligible for the issue's tier or without headroom). It is a fallback order, not a rule to concentrate work on the first harness. On a switch, write the handoff as the context handoff protocol says.
 - **The coordinator role:** The orchestrator owns the plan, file-scope map, issue delegation, concurrency enforcement, cross-family review reconciliation, test gates, commits, PRs, and delivery. Delegated workers never commit, push, or self-approve.
 
 ### Provider availability is checked, not assumed
