@@ -320,32 +320,7 @@ never depends on a chat's scrollback:
 
 ### Telegram Markdown delivery
 
-- Deliver referenced reports/documents as actual `.md` attachments in the project's Telegram topic,
-  preserving formatting. Reference the saved local files so ccgram attaches them, or use
-  `ccgram-documents send <path> --topic <project> --label "Option A"`. Do not finish with only a local
-  path, a `.txt` copy, or a text-message substitute for a report.
-- Put every prompt, command or message the owner may copy (a prompt for another topic, harness or
-  model; a handoff; a shell command) in its own fenced code block, so Telegram shows a one-tap copy
-  button. Keep one copyable item per block, with no commentary inside it.
-- Treat **40KB (40,000 bytes)** as the absolute maximum for a `.md` attachment intended for direct mobile
-  reading. Check the saved file's byte size before delivery; keep review chunks strictly below 40KB.
-  Telegram Android can force larger Markdown files into an external app chooser.
-- For any artifact over 40KB, put its **Executive Summary**, **Next Steps**, and **exact Approval
-  Requests** directly in the Telegram message body, keeping the entire message under **4096
-  characters**. State explicitly when no approval is requested. Attach the large original only as a
-  clearly labelled background archive; never require opening it to understand or approve the work.
-- When a moderately oversized artifact (for example, 50-70KB) needs full review, also split it at logical
-  section boundaries into files such as `file_part1.md` and `file_part2.md`, each below 40KB. Preserve
-  all review content, label the reading order, and reference every part for attachment delivery.
-- Deliver mockup photos/videos as actual attachments too; prefer MP4 for animation previews. Label
-  alternatives A/B/C/D.
-- Mockups use realistic sample content from the app itself (words from its dictionary, library or
-  saved word bank, real book titles the owner uses), not lorem ipsum, so each style shows personality.
-- Send a mockup file larger than about 20 MB (Telegram's bot limit), or any file Telegram fails to
-  deliver, to the owner's phone with Taildrop: `tailscale file cp <file> s25-ultra-boom:` (from WSL,
-  `/mnt/c/Program Files/Tailscale/tailscale.exe`). Name it
-  `<Project>-mockup-<label>-YYYY-MM-DD_HHmm_hh-mmtt-<EST|EDT>.<ext>` in Eastern time, and say in the
-  Telegram message which files went by Taildrop.
+Deliver reports as `.md` attachments in the project's Telegram topic (`ccgram-documents send <path> --topic <project>`), one copyable item per fenced block, attachments under 40 KB, mockups as real files labelled A/B/C/D. Full rules, size limits and Taildrop naming: `agent-policy-reference` `references/telegram-delivery.md`.
 
 ### Routing defaults
 
@@ -373,48 +348,7 @@ Ultra or Max is a reasoning escalation for a concrete hard decision, not a switc
 
 ### Available subscriptions, entitlements, and provider resources
 
-Audit and configure routing around the owner's active resources. Never expose credentials, auth tokens, or passwords, and never automatically purchase additional usage or upgrade tiers:
-
-- **Claude Pro ($20/month):** Claude Code CLI (`claude`), models `claude-opus-5-5` and `claude-sonnet-5-5`. Authenticated via consumer credentials (`~/.claude/.credentials.json`). Default effort Medium (`--effort medium`). Governed by a rolling 5-hour window and weekly quota. Concurrency cap: at most two concurrent agents (~2 max). Quota refusal is a routing fact; continue down the harness failover waterfall rather than stalling.
-- **ChatGPT Plus ($20/month):** Codex CLI (`codex`), models `gpt-6.2-sol` (Sol 6.2) and `gpt-6-luna`. Authenticated via consumer tokens (`~/.codex/auth.json`). Default effort Medium (`model_reasoning_effort = "medium"`). Strict rolling 5-hour window. Concurrency cap: at most one concurrent agent (~1 max) to prevent rate limit lockouts. Non-interactive execution via `codex exec -s workspace-write` or `codex review`.
-- **Google AI Pro (annual):** Antigravity CLI (`agy`) and Gemini integrations, authenticated via Antigravity OAuth (`antigravity-oauth-token`). Supported models include:
-  - `gemini-3.8-flash`: retired in Antigravity (2026-12-01); `agy` substitutes Gemini 4 Neon. Do not route to it in `agy`; the Pi Google AI Studio pool still lists it.
-  - `gemini-4-neon` (Low to XHigh): Balanced, fast, high concurrency for standard/light implementation, review and research. High-throughput workhorse.
-  - `gemini-4-carbon` (Low to High): High reasoning for deep planning and architecture.
-  - `gemini-4-hydrogen` (Low to XHigh): Fast execution worker for mechanical code changes.
-  - `gemini-4-argon` (Low to High): Specialized multimodal & visual inspection, complex reasoning dead-ends. Included in the full Gemini entitlement since 2026-12-01; run about two at a time. Do not spend it on routine text or linting.
-  - `gemini-pro-orchestrator`: Native multi-agent plan-and-execute (Neon, Carbon, Argon planner + Hydrogen executor).
-  - **Google AI Studio Credits:** Annual Google AI Pro includes $10 USD/month recurring Google Cloud credits (each grant valid 12 months) linked via Google Cloud Billing / AI Studio under the primary subscriber account. These credits automatically absorb Pay-As-You-Go API costs for Gemini models before charging cards. Free tier rate limits (15 RPM / 1M TPM / 1500 RPD) vs paid tier (up to 1000 RPM).
-- **Z.ai GLM Coding Plan (Lite, yearly, subscribed 2026-12-03; 5-hour + weekly credit limits):** `glm` command, a
-  wrapper (`agent-policy/scripts/glm`, installed by `scripts/install-glm.sh` to `~/.local/bin/glm`) that runs the
-  Claude Code harness against Z.ai's Anthropic-compatible endpoint. Owner decision 2026-12-02: Kimi retired; GLM
-  replaces it. Do not route to `kimi` even if it is still installed.
-  - Auth: a Coding Plan API key in `~/.config/glm/env` (`ZAI_API_KEY=...`, mode 600). The wrapper refuses to run
-    without it, never prints it, and never touches `~/.claude/settings.json` (the Claude Pro setup).
-  - `glm-5.4` (GLM-5.4): default for implementation and review. `glm-5.3-flash` (GLM-5.3-Flash): light and
-    mechanical work and the harness's haiku slot. Do not route to `glm-5.3` (costs more credits than 5.4).
-  - Limits: credits per 5-hour window and per week (Lite 2,000/10,000; Pro 12,000/60,000; Max 28,000/140,000);
-    off-peak use costs half (peak is Mon-Fri 14:00-18:00 UTC+8). Usage only in supported tools; no account sharing.
-  - Concurrency cap: one concurrent agent (Lite plan; one to two only after an upgrade to Pro). Headless: `glm -p "<prompt>" < /dev/null`.
-- **OpenCode Go plan (owner decision 2026-12-10):** `opencode` CLI on the OpenCode Go subscription. Key in
-  `~/.config/opencode/env` (`OPENCODE_API_KEY=...`, mode 600); never send it through Telegram.
-  - Default model `opencode-go/deepseek-v4.1-flash` (light work; about 43,000 requests per 5 hours).
-  - Owner decision 2026-12-10: `opencode-go/kimi-k3.1-pro` is allowed for `tier:standard` implementation and review
-    (about 590 requests per 5 hours, $60/month cap). The standalone Kimi subscription was dropped only for its
-    monthly reset; the Kimi models themselves are allowed. Other Go models stay hand-pick only, never a default
-    or failover landing. Avoid Meta-family models (owner trusts them least).
-  - Reading the plan page: each model's monthly dollar figure is its own cap at API prices, not a value; the
-    practical allowance is "Est. requests / 5 hr". Every Go model draws on the same 5-hour, weekly and monthly
-    meters, so an expensive model leaves less for the others: use Flash for light work and Kimi K3.1 Pro only
-    where Flash is too weak. Data training off applies to every Go model (it selects endpoints, not models).
-  - Account settings: Data training off, Global regions off (EU/US hosting only), Use balance off (Go stops at
-    an exhausted allowance instead of charging).
-  - Limits: rolling 5-hour, weekly and monthly meters; read them with `ccgram-opencode-usage`.
-  - Concurrency cap: one. Headless: `ccgram-opencode-run "<prompt>"`.
-- **Pi harness:** Pi CLI (`pi`), default model `deepseek-flash` at High thinking. Authenticated via DeepSeek API key. Metered pay-as-you-go ($0.14-$0.28 / 1M tokens). Keep strictly bounded with spend caps; strictly avoid expensive `deepseek-pro` usage.
-- **Pi on Google AI Studio:** the same `pi` CLI with a Google AI Studio API key (owner decision 2026-12-03). Reachable models:
-  `gemini-4-argon`, `gemini-3.8-flash`, `gemini-flash-latest`, other 3.x flash previews. No Gemini 4 Neon, Hydrogen or Carbon on the API.
-  Billed against the Google AI Studio credits; use only within an explicit spend cap.
+Flat-rate: Claude Pro (`claude`, cap 2), ChatGPT Plus (`codex`, cap 1), Google AI Pro (`agy`), Z.ai GLM Lite (`glm`, cap 1), OpenCode Go (`ccgram-opencode-run`, cap 1). Metered, spend cap only: Pi DeepSeek Flash, Pi Google AI Studio. Never expose credentials or buy usage. Models, auth paths, limits and per-plan notes: `agent-policy-reference` `references/subscriptions.md`.
 
 ### Cross-family independent reviewers
 
@@ -570,66 +504,7 @@ the harness, say so and apply the one-line summary.
 - **Scope discipline:** touch only what the batch asks for, no unrequested refactors or renames,
   declare intended edits before large changes. Full list: `anti-overengineering.md`.
 - **Skill catalog and discovery directories:** `skill-catalog.md`.
-- **Run the queue** ("run the queue", "Work through the open GitHub issues"; also "continue through issues",
-  "work through open issues", "keep going", "work next issues", "gun it", or "continue"/"proceed" while issues
-  are queued). Owner decisions 2026-11-14, 2026-11-17, 2026-11-24, 2026-12-02, 2026-12-03. Current project only. Intelligently
-  coordinate the complete development, testing, review, and delivery workflow continuously:
-  - **Start: fan out, do not serialise.** Assign eligible open issues to separate agents on the best harness
-    for each issue's tier. Run independent issues concurrently within concurrency limits, keeping the active
-    chat as orchestrator only (plan, worktree map, integration, review reconciliation, gates, merge, delivery).
-    - `tier:deep` / `risk:high` (complex issues) → Claude Code Opus 5.5 (`claude --model claude-opus-5-5 --effort medium`),
-      Codex Sol 6.2 (`codex exec -m gpt-6.2-sol`), or Gemini 4 Carbon (`agy --model gemini-4-carbon-high`), one issue per agent, isolated branch and worktree.
-    - `tier:standard` → Gemini 4 Neon, Hydrogen or Carbon at high, Codex Terra at medium, or Claude Sonnet at
-      medium. Opus 5.5 / Sol 6.2 only when the other pools are exhausted.
-    - `tier:light` → Gemini 4 Hydrogen or Neon at high, GLM-5.3-Flash or GLM-5.4 (`glm`), Pi DeepSeek Flash
-      at high, Pi on Google AI Studio, Codex Luna or Terra, or Claude Sonnet. Opus 5.5 / Sol 6.2 only when
-      the other pools are exhausted.
-    - Gemini 3.1 Pro only for a concrete capability gap or on the owner's request. Gemini 4 Argon for
-      multimodal or visual work and difficult reasoning dead-ends.
-    - Pin model and effort whenever the harness allows it (Pi agent frontmatter `model:`,
-      `claude --model --effort`, `codex exec -m`, `agy`). Prefer adding a pinned agent definition over
-      repeating the model in every brief; when the harness cannot pin it, use its default and record the
-      exact picker in the batch line.
-    - One issue per agent, one branch or worktree per issue, disjoint file scope (`<type>/<issue-number>-<slug>`).
-      Two agents never write the same files, and no delegated agent writes instruction, plan, handoff or
-      changelog files. Dependency-ordered issues stay serial; the orchestrator integrates and owns every claim.
-    - Fan-out changes no gate: each issue still gets its tests, fresh independent review from another
-      context, QA on the changed flows, and the merge rules below.
-    - Blocked issues are skipped and reported in one line each, never handed to a weaker agent:
-      `needs:owner`, `needs:multimodal`, a project's hosted-run suspension, or an unverified external
-      dependency.
-    - Do not spawn an agent for a question, a one-step edit, or a status check.
-  - **Decide first:** grill (`grill-me`) every open decision in the batch at its start, and use the
-    Council for strategic, cross-cutting or contested choices. Both are mandatory whenever such
-    decisions exist, even if the owner does not name them. Load other relevant skills automatically.
-  - **Per issue:** branch/worktree, test first, implement, gates, fresh cross-family independent review
-    (two reviewers from distinct model families), repair, then drive changed flows on the emulator, simulator
-    or browser. Open the PR.
-  - **Android implementation, emulator QA, and APK delivery pipeline:** For Android/KMP repositories:
-    1. Implement in isolated worktree per `android-kmp` profile rules.
-    2. Run project build and unit test suite (`./gradlew test`).
-    3. Execute emulator QA via `adb.exe` / `connected*AndroidTest` or `reticle` driving changed user flows.
-    4. Run two independent cross-family review passes on the stabilized diff.
-    5. Assemble debug APK and immediately Taildrop to the owner's phone (`s25-ultra-boom:`) with Eastern time
-       naming convention before declaring the issue turn complete.
-  - **Mid-loop decisions:** take a reversible recommended default and log it on the issue/PR;
-    otherwise park the issue in the owner checklist and move to the next one.
-  - **Merge:** agents have standing authority to squash-merge PRs (including `risk:high`,
-    auth/rules/RLS, schema/data migrations, backend functions, features, fixes, tooling, and docs)
-    once automated gates, required fresh cross-family independent reviews, and feasible automated
-    device/browser QA pass with no unresolved High/Critical or material defects; unavailable
-    physical-device or store-track checks move to the project's owner checklist, and a failure
-    reopens as a bug. Hard stops still require explicit owner approval: failing gates or unresolved
-    High/Critical findings, secrets/signing/credential rotation, external releases/store
-    submissions/production promotions/irreversible destructive live-data ops, and paid
-    spending/billing/charging changes. Delete merged local and remote feature branches and continue
-    immediately with queued work.
-  - **Deliver:** after each merged batch, build and deliver the device build (for example Taildrop)
-    without stopping. Keep one owner checklist file (`docs/qa/OWNER_CHECKLIST.md`) with each
-    unchecked device check, its steps and the build that carries it; send it at milestones and stop.
-  - **Stop only when:** no workable issue remains, every remaining item needs the owner, the
-    context/usage reserve is reached (update the handoff first), or the owner says stop. Report one
-    short line per merged issue, not a status essay.
+- **Run the queue** ("run the queue", "Work through the open GitHub issues"; also "continue through issues", "work through open issues", "keep going", "work next issues", "gun it", or "continue"/"proceed" while issues are queued): load `references/run-the-queue.md` and follow it. Summary: fan out eligible issues by tier within pool caps, one issue per agent/branch/worktree; grill open decisions first; per issue test-first, gates, two cross-family reviews, device/browser QA, PR, squash-merge under the standing authority and hard stops; deliver the device build; stop only when nothing workable remains, everything needs the owner, the usage reserve is reached, or the owner says stop.
 - **Named protocols** ("quick check", "full regression", "security watch", "security sweep", "ship
   check", "promote to staging/beta/production", "post-release check"): load the
   `workflow-protocols` skill, which defines each and the local -> CI -> staging -> beta ->
@@ -665,7 +540,7 @@ the harness, say so and apply the one-line summary.
   - **FEATURE_MAP.md synchronization**: Any PR that adds or modifies a user-facing route or screen MUST update the repository's `FEATURE_MAP.md` in the same diff.
 - **One-Way Door vs. Two-Way Door Guardrails**:
   - Reversible **Two-Way Doors** (bug fixes, refactors, internal tests, styling, local tooling) flow rapidly through automated deterministic checks (`./verify`) without unnecessary human bottlenecks.
-  - Irreversible **One-Way Doors** (live production deploys, database schema/data drops, remote git force pushes, public package/store publishing, secret rotation) are registered in `shared/one-way-doors.json`. Agents are mechanically blocked by `scripts/guard-one-way-door.py` from executing one-way doors unless `ALLOW_ONE_WAY_DOOR=1` is explicitly authorized by the owner.
+  - Irreversible **One-Way Doors** (live production deploys, database schema/data drops, remote git force pushes, public package/store publishing, secret rotation) are registered in `shared/one-way-doors.json`. The PreToolUse hook `scripts/guard-one-way-door.py --hook` refuses them unless the owner authorized `ALLOW_ONE_WAY_DOOR=1`.
 - Treat authorization/RLS, secrets, migrations, payment or billed APIs, lifecycle/memory safety,
   financial or point-in-time validity, and irreversible deployments as high-assurance work. Require a
   fresh independent review; use another model family when practical.
@@ -673,9 +548,9 @@ the harness, say so and apply the one-line summary.
   row naming its lint, mock/emulated-service, unit, integration, performance and security checks, with
   `none` for any it lacks. Report actual results and clearly record any live
   verification blocked by credentials, rate limits, an unavailable device, or an external service.
+- Headless agent CLIs read stdin; run them with `< /dev/null` or they wait forever (the Claude Code `worker_cli_guard.py` hook enforces this; other harnesses rely on this rule).
 - Commit only on a passing gate: capture its exit code and chain the commit to it (`rc=$?; [ $rc -eq 0 ] && git
   commit ...`); a `;` or a trailing `grep | head` hides a failure and publishes a broken commit.
-- Headless agent CLIs (`codex exec`, `gemini -p`) read stdin; run them with `< /dev/null` or they wait forever.
 - Before coding against a new SDK, check the shipped binary's signatures (for Android, `javap` on the AAR's
   classes.jar): beta docs can lag the release.
 - Never loop or retry paid, rate-limited, destructive, or production operations. Bound a deliberate live
@@ -811,19 +686,7 @@ check is not evidence that the application or production deployment satisfies th
 
 ### Windows and PowerShell execution hygiene
 
-When authoring or executing Windows PowerShell (`.ps1`, `powershell.exe`) scripts:
-- **Strict ASCII or BOM Encoding:** Windows PowerShell 5.1 decodes files lacking a UTF-8 BOM using the system ANSI codepage (Windows-1252). Non-ASCII characters (em-dashes, curly quotes, ellipses) get corrupted into bytes containing ASCII quotes `"` (e.g. `?"`), breaking string literals and creating syntax errors or hangs. Enforce strict 7-bit ASCII or explicit UTF-8 with BOM for all `.ps1` files.
-- **PowerShell String Escaping:** The PowerShell escape character inside double quotes is backtick (`` ` ``), NOT backslash (`\`). Use single quotes (`'...'`) for verbatim strings to avoid unintended variable expansion or escape corruption. Avoid nesting escaped quotes; pass discrete argument arrays (`@("-arg1", "val1")`) when launching sub-processes.
-- **Non-Interactive WSL Invocation:** When invoking `powershell.exe` from WSL2 bash, always pass non-interactive flags and redirect stdin (`powershell.exe -NoProfile -NonInteractive -InputFormat None -Command "..." < /dev/null`) to prevent the process from hanging indefinitely on unattached console inputs.
-- **Windows tools are not on the WSL PATH:** `powershell.exe`, `adb.exe` and `tailscale.exe` usually
-  need full paths (`/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe`, the SDK
-  `platform-tools/adb.exe`, `/mnt/c/Program Files/Tailscale/tailscale.exe`). Record the verified paths
-  in the project's command table once; do not rediscover them each session.
-- **Run long builds and device tests synchronously:** give Gradle/emulator/CI commands one long tool
-  timeout and filter output to failures and the summary (`| tr -d '\r' | grep -E 'FAILED|BUILD|Tests'`).
-  Do not start them detached and poll every few seconds; each empty poll costs a full turn.
-- **Mandatory Pre-Flight AST Validation:** Before executing or deploying a `.ps1` script, run static validation using PowerShell's native language parser:
-  `[System.Management.Automation.Language.Parser]::ParseInput((Get-Content $path -Raw), [ref]$null, [ref]$errs); if ($errs.Count -gt 0) { throw $errs }`
+From WSL, call Windows tools by full path with `-NoProfile -NonInteractive -InputFormat None` and `< /dev/null`; run long builds synchronously with filtered output. `check-deterministic.py` refuses `.ps1` files with non-ASCII bytes and no BOM. Escaping, AST pre-flight and details: `agent-policy-reference` `references/windows-powershell.md`.
 
 ### Managed-block maintenance
 
