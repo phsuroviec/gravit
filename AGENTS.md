@@ -247,9 +247,11 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   - Antigravity — Gemini 4 Argon or Carbon at High: about two at a time (included in the full Gemini
     entitlement since 2026-12-01; Argon for multimodal work, Carbon for deep planning).
   - Z.ai GLM — `glm` (Claude Code harness on GLM - GLM-5.4): at most one concurrent agent on Lite, one to two
-    on Pro (plan concurrency limit). Never route to `kimi` (retired 2026-12-02).
-  - OpenCode Go — `ccgram-opencode-run` (`opencode-go/deepseek-v4.1-flash`): at most one at a time (the
-    wrapper holds a lock).
+    on Pro (plan concurrency limit). Never route to the standalone `kimi` CLI subscription (retired 2026-12-02);
+    Kimi models through OpenCode Go are allowed (owner decision 2026-12-10).
+  - OpenCode Go — `ccgram-opencode-run` (`opencode-go/deepseek-v4.1-flash` for light work,
+    `opencode-go/kimi-k3.1-pro` for standard work): at most one at a time across all Go models (the wrapper
+    holds a lock).
   - Pi — DeepSeek Flash at High: at most one to two at a time (metered API, bounded; strictly avoid expensive
     DeepSeek Pro).
   - Pi — Google AI Studio Gemini: at most one at a time (metered credits, within the spend cap).
@@ -355,7 +357,7 @@ another Gemini 4 model of the same tier; across families, follow the harness fai
 
 Avoid Gemini 3.1 Pro by default. Use it only for a concrete task where preferred models fail or a specific capability gap justifies it, after confirming quota. Do not increase agent count or effort merely to consume a subscription allowance.
 
-Current reviewer availability (owner status 2026-11-24, updated 2026-12-02): Antigravity Gemini, Claude Code, Codex and Pi are available for cross-family review, chosen by actual headroom; Z.ai GLM (`glm`) is available on the yearly Coding Plan (Kimi retired 2026-12-02). Keep this status until live checks show capacity exhaustion; then adapt route dynamically. Do not assume a subscription change from quota readings alone.
+Current reviewer availability (owner status 2026-11-24, updated 2026-12-02): Antigravity Gemini, Claude Code, Codex and Pi are available for cross-family review, chosen by actual headroom; Z.ai GLM (`glm`) is available on the yearly Coding Plan; OpenCode Go (DeepSeek Flash, Kimi K3.1 Pro) is available since 2026-12-10 (the standalone Kimi subscription was retired 2026-12-02). Keep this status until live checks show capacity exhaustion; then adapt route dynamically. Do not assume a subscription change from quota readings alone.
 
 Check the active picker and official documentation before adding a newly released model or effort level. The runtime model used by an application is a product decision; do not change it merely to obtain a stronger work agent.
 
@@ -388,8 +390,15 @@ Audit and configure routing around the owner's active resources. Never expose cr
   - Concurrency cap: one concurrent agent (Lite plan; one to two only after an upgrade to Pro). Headless: `glm -p "<prompt>" < /dev/null`.
 - **OpenCode Go plan (owner decision 2026-12-10):** `opencode` CLI on the OpenCode Go subscription. Key in
   `~/.config/opencode/env` (`OPENCODE_API_KEY=...`, mode 600); never send it through Telegram.
-  - Default model `opencode-go/deepseek-v4.1-flash`. Other Go models are hand-pick only, never a default or
-    failover landing (Kimi/GLM-family training risk).
+  - Default model `opencode-go/deepseek-v4.1-flash` (light work; about 43,000 requests per 5 hours).
+  - Owner decision 2026-12-10: `opencode-go/kimi-k3.1-pro` is allowed for `tier:standard` implementation and review
+    (about 590 requests per 5 hours, $60/month cap). The standalone Kimi subscription was dropped only for its
+    monthly reset; the Kimi models themselves are allowed. Other Go models stay hand-pick only, never a default
+    or failover landing. Avoid Meta-family models (owner trusts them least).
+  - Reading the plan page: each model's monthly dollar figure is its own cap at API prices, not a value; the
+    practical allowance is "Est. requests / 5 hr". Every Go model draws on the same 5-hour, weekly and monthly
+    meters, so an expensive model leaves less for the others: use Flash for light work and Kimi K3.1 Pro only
+    where Flash is too weak. Data training off applies to every Go model (it selects endpoints, not models).
   - Account settings: Data training off, Global regions off (EU/US hosting only), Use balance off (Go stops at
     an exhausted allowance instead of charging).
   - Limits: rolling 5-hour, weekly and monthly meters; read them with `ccgram-opencode-usage`.
@@ -512,11 +521,14 @@ reports that limit rather than self-reviewing.
   | Gemini 4 Argon | Antigravity (`gemini-4-argon`) | High | multimodal, visual QA, deep architectural dead-end |
   | Gemini (AI Studio) via Pi | Pi | High | light; multimodal fallback (gemini-4-argon) when agy Argon is out; within the spend cap |
   | DeepSeek Flash | Pi, `deepseek-flash` (metered API, bounded; levels low/high/max) | High | light |
+  | DeepSeek V4.1 Flash | OpenCode Go (`ccgram-opencode-run`, default model) | Default | light |
+  | Kimi K3.1 Pro | OpenCode Go (`ccgram-opencode-run -m opencode-go/kimi-k3.1-pro`) | Default | standard, light (owner decision 2026-12-10) |
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
   not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Carbon.
   Owner decision 2026-12-02: Kimi retired; GLM replaces it. GLM starts at `tier:light` for implementation and is
-  eligible now as a cross-family reviewer (Z.ai family). Do not route to `kimi` even if it is still installed.
+  eligible now as a cross-family reviewer (Z.ai family). Do not route to the standalone `kimi` CLI even if it is
+  still installed; Kimi models through OpenCode Go are allowed (owner decision 2026-12-10).
   DeepSeek Pro is prohibited (API cost); do not route to it. A new model family
   starts at `tier:light`. Record each review rejection or test escape on the PR with the model and tier; move
   a model in this table when its record supports it.
