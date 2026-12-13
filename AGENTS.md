@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.41.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.42.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -244,8 +244,8 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   - Codex: at most one concurrent agent (~1 max; strict ChatGPT Plus rolling window).
   - Antigravity CLI (`agy`) — Gemini 4 Neon or Hydrogen at High: high concurrency, as many as the work
     splits into (full Google AI Pro entitlement, zero marginal cost).
-  - Antigravity — Gemini 4 Argon or Carbon at High: about two at a time (included in the full Gemini
-    entitlement since 2026-12-01; Argon for multimodal work, Carbon for deep planning).
+  - Antigravity — Gemini 4 Argon at High: about two at a time (included in the full Gemini entitlement
+    since 2026-12-01; Argon for multimodal work and hard reasoning; Carbon is not a default route).
   - Z.ai GLM — `glm` (Claude Code harness on GLM - GLM-5.4): at most one concurrent agent on Lite, one to two
     on Pro (plan concurrency limit). Never route to the standalone `kimi` CLI subscription (retired 2026-12-02);
     Kimi models through OpenCode Go are allowed (owner decision 2026-12-10).
@@ -326,17 +326,19 @@ Deliver reports as `.md` attachments in the project's Telegram topic (`ccgram-do
 
 | Role | Preferred route | Guardrail |
 | --- | --- | --- |
-| Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Carbon at High | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
+| Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Neon at High | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
 | Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at High, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Terra / Luna at Medium, or Claude Sonnet at Medium | Prefer existing subscription access; do not infer remaining quota from the model name. |
 | Cross-family independent review | Two parallel read-only reviewers from separate contexts and different model families, also differing from the implementer (e.g. Claude impl → GLM + Gemini; Gemini impl → Claude + GLM; Codex impl → Gemini + Claude/GLM) | Genuinely independent passes; judge diff and evidence without cross-agent anchoring. Reconcile findings; re-review only the repaired delta. |
-| Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini 4 Neon and Hydrogen have no parallel-call limit; run about two Argon/Carbon subagents at a time. |
+| Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini 4 Neon and Hydrogen have no parallel-call limit; run about two Argon subagents at a time. |
 | Optional API or hackathon-credit route | Pi — `deepseek-flash` at High (levels low/high/max) only after confirming exact endpoint, billing source, available balance/expiry, and a hard spend cap | Strictly avoid expensive `deepseek-pro`. Keep idle while any parameters are unknown. Never silently fall back to metered API use. |
 
-Gemini worker preference (owner decisions 2026-11-29, 2026-12-01): Gemini 3.8 Flash is retired in Antigravity
-(2026-12-01). Gemini 4 Hydrogen is the fast, cheap route for light and mechanical tasks; Gemini 4 Neon is the
-stronger route (roughly Opus-class) for standard implementation, review and research; Gemini 4 Carbon
-stays for deep planning. When one Gemini 4 model is at capacity, fall back to
-another Gemini 4 model of the same tier; across families, follow the harness failover waterfall.
+Gemini worker preference (owner decisions 2026-11-29, 2026-12-01, 2026-12-13): Gemini 3.8 Flash is retired in
+Antigravity (2026-12-01). Gemini 4 Hydrogen is the fast, cheap route for light and mechanical tasks; Gemini 4
+Neon is the stronger route (roughly Opus-class) for standard implementation, review, research and deep
+planning. Gemini 4 Carbon is not a default route (owner decision 2026-12-13): it is neither more
+cost-effective nor more capable than Neon, so use it only when the owner explicitly asks for it. When one
+Gemini 4 model is at capacity, fall back to another Gemini 4 model of the same tier; across families, follow
+the harness failover waterfall.
 
 Avoid Gemini 3.1 Pro by default. Use it only for a concrete task where preferred models fail or a specific capability gap justifies it, after confirming quota. Do not increase agent count or effort merely to consume a subscription allowance.
 
@@ -457,8 +459,7 @@ reports that limit rather than self-reviewing.
   | Luna | Codex (GPT) | Medium | light |
   | GLM-5.4 | `glm` (Claude Code harness on GLM, `glm-5.4`) | Default | light (new family; cross-family reviewer now) |
   | GLM-5.3-Flash | `glm --model glm-5.3-flash` | Default | light |
-  | Gemini 4 Carbon | Antigravity (`gemini-4-carbon`) | High | deep, standard |
-  | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | High | standard, light (preferred Gemini for standard work, review, research) |
+  | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | High | deep, standard, light (preferred Gemini for implementation, review, research and planning; owner decision 2026-12-13) |
   | Gemini 4 Hydrogen | Antigravity (`gemini-4-hydrogen`) | High | standard, light (preferred Gemini for light, mechanical work) |
   | Gemini 4 Argon | Antigravity (`gemini-4-argon`) | High | multimodal, visual QA, deep architectural dead-end |
   | Gemini (AI Studio) via Pi | Pi | High | light; multimodal fallback (gemini-4-argon) when agy Argon is out; within the spend cap |
@@ -467,7 +468,9 @@ reports that limit rather than self-reviewing.
   | Kimi K3.1 Pro | OpenCode Go (`ccgram-opencode-run -m opencode-go/kimi-k3.1-pro`) | Default | standard, light (owner decision 2026-12-10) |
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
-  not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Carbon.
+  not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Neon at High.
+  Owner decision 2026-12-13: Gemini 4 Carbon is not a default route (Neon is cheaper and at least as capable);
+  use it only when the owner explicitly asks.
   Owner decision 2026-12-02: Kimi retired; GLM replaces it. GLM starts at `tier:light` for implementation and is
   eligible now as a cross-family reviewer (Z.ai family). Do not route to the standalone `kimi` CLI even if it is
   still installed; Kimi models through OpenCode Go are allowed (owner decision 2026-12-10).
@@ -486,7 +489,7 @@ reports that limit rather than self-reviewing.
   multimodal-capable models: Gemini 4 Argon on `agy`, or the same model through Pi on Google AI Studio when
   `agy` Argon is out. Use Claude Opus 5.5 for multimodal work only when Argon is unavailable.
 - **Gemini entitlement (2026-12-01):** Gemini 4 Argon and Carbon are now part of the full Gemini entitlement rather than a scarce weekly allocation, and Gemini 3.8 Flash is retired in `agy` only (it remains reachable
-  through Pi on Google AI Studio). Still prefer Hydrogen or Neon for routine text generation, shell scripts, lint passes and mechanical edits; Neon and Hydrogen are the high-throughput workhorses, Argon is preferred for visual inspection and hard reasoning, and Carbon for deep planning.
+  through Pi on Google AI Studio). Still prefer Hydrogen or Neon for routine text generation, shell scripts, lint passes and mechanical edits; Neon and Hydrogen are the high-throughput workhorses and Neon is the preferred model for standard work, research and deep planning (owner decision 2026-12-13), while Argon is preferred for visual inspection and hard reasoning. Carbon is not a default route.
 - **System 1 Fast Decision Layer:** When classifying incoming intents, routing between models, or making instantaneous binary/choice judgments, avoid closed-source paid APIs (such as TypeSafe Jev) when open-source alternatives are available. Prefer local non-autoregressive decision models (e.g. `wfzyx/von` for direct `/v1/systemone` wire compatibility via ModernBERT) or local embedding routers (`aurelio-labs/semantic-router`) that evaluate structured decisions in sub-20ms with zero generation token cost.
 
 ### On-demand policy references
@@ -599,7 +602,7 @@ the harness, say so and apply the one-line summary.
   diff, and evidence instead of accepting the implementer’s conclusion or merely rerunning green tests.
 - Prior to review, run a `deslop` pass on the stabilized diff to strip unneeded comments, redundant defensive checks, and lazy `any` casts.
 - Review every PR with fresh read-only verifiers launched in parallel once the diff is stable (owner
-  decision 2026-11-16, for speed), as many as the per worker pool caps allow (two on Claude Code, one on Codex, high on agy Gemini 4 Neon or Hydrogen, about two on Argon or Carbon, one on GLM, one to two on Pi DeepSeek Flash, one on Pi Google AI Studio; the orchestrator is not counted), each with a
+  decision 2026-11-16, for speed), as many as the per worker pool caps allow (two on Claude Code, one on Codex, high on agy Gemini 4 Neon or Hydrogen, about two on Argon, one on GLM, one to two on Pi DeepSeek Flash, one on Pi Google AI Studio; the orchestrator is not counted), each with a
   distinct lens: correctness and races, adversarial input and security, and maintainability / structural quality
   against `thermo-nuclear-code-quality-review` standards (reject files crossing 1,000 lines, reject random spaghetti `if` branching, and require code judo). Include another model family when
   available. Merge their findings, repair, then re-review only the delta; repeated identical reviews
