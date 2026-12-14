@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.42.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.42.1 | profiles:  -->
 
 ## Shared agent policy
 
@@ -242,7 +242,7 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   headless agent CLI counts against the pool it runs on:
   - Claude Code: at most two concurrent agents (~2 max; watch 5-hour and weekly limits).
   - Codex: at most one concurrent agent (~1 max; strict ChatGPT Plus rolling window).
-  - Antigravity CLI (`agy`) — Gemini 4 Neon or Hydrogen at High: high concurrency, as many as the work
+  - Antigravity CLI (`agy`) — Gemini 4 Neon or Hydrogen at Medium: high concurrency, as many as the work
     splits into (full Google AI Pro entitlement, zero marginal cost).
   - Antigravity — Gemini 4 Argon at High: about two at a time (included in the full Gemini entitlement
     since 2026-12-01; Argon for multimodal work and hard reasoning; Carbon is not a default route).
@@ -326,8 +326,8 @@ Deliver reports as `.md` attachments in the project's Telegram topic (`ccgram-do
 
 | Role | Preferred route | Guardrail |
 | --- | --- | --- |
-| Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Neon at High | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
-| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at High, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Terra / Luna at Medium, or Claude Sonnet at Medium | Prefer existing subscription access; do not infer remaining quota from the model name. |
+| Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Neon at Medium | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
+| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at Medium, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Terra / Luna at Medium, or Claude Sonnet at Medium | Prefer existing subscription access; do not infer remaining quota from the model name. |
 | Cross-family independent review | Two parallel read-only reviewers from separate contexts and different model families, also differing from the implementer (e.g. Claude impl → GLM + Gemini; Gemini impl → Claude + GLM; Codex impl → Gemini + Claude/GLM) | Genuinely independent passes; judge diff and evidence without cross-agent anchoring. Reconcile findings; re-review only the repaired delta. |
 | Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini 4 Neon and Hydrogen have no parallel-call limit; run about two Argon subagents at a time. |
 | Optional API or hackathon-credit route | Pi — `deepseek-flash` at High (levels low/high/max) only after confirming exact endpoint, billing source, available balance/expiry, and a hard spend cap | Strictly avoid expensive `deepseek-pro`. Keep idle while any parameters are unknown. Never silently fall back to metered API use. |
@@ -459,8 +459,8 @@ reports that limit rather than self-reviewing.
   | Luna | Codex (GPT) | Medium | light |
   | GLM-5.4 | `glm` (Claude Code harness on GLM, `glm-5.4`) | Default | light (new family; cross-family reviewer now) |
   | GLM-5.3-Flash | `glm --model glm-5.3-flash` | Default | light |
-  | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | High | deep, standard, light (preferred Gemini for implementation, review, research and planning; owner decision 2026-12-13) |
-  | Gemini 4 Hydrogen | Antigravity (`gemini-4-hydrogen`) | High | standard, light (preferred Gemini for light, mechanical work) |
+  | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | Medium | deep, standard, light (preferred Gemini for implementation, review, research and planning; owner decision 2026-12-13) |
+  | Gemini 4 Hydrogen | Antigravity (`gemini-4-hydrogen`) | Medium | standard, light (preferred Gemini for light, mechanical work) |
   | Gemini 4 Argon | Antigravity (`gemini-4-argon`) | High | multimodal, visual QA, deep architectural dead-end |
   | Gemini (AI Studio) via Pi | Pi | High | light; multimodal fallback (gemini-4-argon) when agy Argon is out; within the spend cap |
   | DeepSeek Flash | Pi, `deepseek-flash` (metered API, bounded; levels low/high/max) | High | light |
@@ -468,7 +468,9 @@ reports that limit rather than self-reviewing.
   | Kimi K3.1 Pro | OpenCode Go (`ccgram-opencode-run -m opencode-go/kimi-k3.1-pro`) | Default | standard, light (owner decision 2026-12-10) |
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
-  not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Neon at High.
+  not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Neon at Medium.
+  Owner decision 2026-12-14: Gemini 4 Neon and Hydrogen default to Medium effort, like Opus 5.5 and Sol 6.2;
+  Terra at Medium is an accepted standard/light subagent route, equivalent to Sonnet at Medium.
   Owner decision 2026-12-13: Gemini 4 Carbon is not a default route (Neon is cheaper and at least as capable);
   use it only when the owner explicitly asks.
   Owner decision 2026-12-02: Kimi retired; GLM replaces it. GLM starts at `tier:light` for implementation and is
