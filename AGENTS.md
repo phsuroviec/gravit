@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.42.1 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.43.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -237,7 +237,7 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   only for a question, a one-step edit, a status check, or when no isolated subagent or headless agent CLI
   route exists (see the clean-context rule below). Do not spawn an agent solely to satisfy a
   per-prompt quota.
-- Concurrent subagent cap per worker pool (owner decision 2026-11-17, revised 2026-11-24 and 2026-12-03).
+- Concurrent subagent cap per worker pool (owner decision 2026-11-17, revised 2026-11-24, 2026-12-03 and 2026-12-14).
   Each cap is independent of the orchestrator, and the orchestrator itself is not counted. Each subagent or
   headless agent CLI counts against the pool it runs on:
   - Claude Code: at most two concurrent agents (~2 max; watch 5-hour and weekly limits).
@@ -250,8 +250,9 @@ and a deliberate project-owned document cleanup to globally increasing startup c
     on Pro (plan concurrency limit). Never route to the standalone `kimi` CLI subscription (retired 2026-12-02);
     Kimi models through OpenCode Go are allowed (owner decision 2026-12-10).
   - OpenCode Go — `ccgram-opencode-run` (`opencode-go/deepseek-v4.1-flash` for light work,
-    `opencode-go/kimi-k3.1-pro` for standard work): at most one at a time across all Go models (the wrapper
-    holds a lock).
+    `opencode-go/kimi-k3.1-pro` for standard work): at most two at a time across all Go models, including two
+    Kimi K3.1 Pro workers (owner decision 2026-12-14 after the upgrade to OpenCode Go Plus; the wrapper holds
+    one of two slot locks).
   - Pi — DeepSeek Flash at High: at most one to two at a time (metered API, bounded; strictly avoid expensive
     DeepSeek Pro).
   - Pi — Google AI Studio Gemini: at most one at a time (metered credits, within the spend cap).
@@ -350,7 +351,7 @@ Ultra or Max is a reasoning escalation for a concrete hard decision, not a switc
 
 ### Available subscriptions, entitlements, and provider resources
 
-Flat-rate: Claude Pro (`claude`, cap 2), ChatGPT Plus (`codex`, cap 1), Google AI Pro (`agy`), Z.ai GLM Lite (`glm`, cap 1), OpenCode Go (`ccgram-opencode-run`, cap 1). Metered, spend cap only: Pi DeepSeek Flash, Pi Google AI Studio. Never expose credentials or buy usage. Models, auth paths, limits and per-plan notes: `agent-policy-reference` `references/subscriptions.md`.
+Flat-rate: Claude Pro (`claude`, cap 2), ChatGPT Plus (`codex`, cap 1), Google AI Pro (`agy`), Z.ai GLM Lite (`glm`, cap 1), OpenCode Go (`ccgram-opencode-run`, cap 2). Metered, spend cap only: Pi DeepSeek Flash, Pi Google AI Studio. Never expose credentials or buy usage. Models, auth paths, limits and per-plan notes: `agent-policy-reference` `references/subscriptions.md`.
 
 ### Cross-family independent reviewers
 
