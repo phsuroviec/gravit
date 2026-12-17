@@ -1,0 +1,47 @@
+# Reusable deterministic gate workflow template.
+# Copy unchanged into <repo>/.github/workflows/<name>.yml.
+# The repository must vendor the scanner at scripts/check-deterministic.py.
+name: Deterministic Gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deterministic-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run deterministic gate
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          scanner="scripts/check-deterministic.py"
+          if [ -n "${BASE_REF:-}" ] && git cat-file -e "origin/${BASE_REF}:${scanner}" 2>/dev/null; then
+            base_scanner="$(mktemp)"
+            git show "origin/${BASE_REF}:${scanner}" > "$base_scanner"
+            scanner="$base_scanner"
+          fi
+          python3 "$scanner" --repo . 2>&1 | tee deterministic-report.txt
+
+      - name: Upload deterministic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deterministic-report
+          path: deterministic-report.txt
+          if-no-files-found: ignore
