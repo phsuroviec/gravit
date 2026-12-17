@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.43.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.44.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -237,7 +237,7 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   only for a question, a one-step edit, a status check, or when no isolated subagent or headless agent CLI
   route exists (see the clean-context rule below). Do not spawn an agent solely to satisfy a
   per-prompt quota.
-- Concurrent subagent cap per worker pool (owner decision 2026-11-17, revised 2026-11-24, 2026-12-03 and 2026-12-14).
+- Concurrent subagent cap per worker pool (owner decision 2026-11-17, revised 2026-11-24, 2026-12-03, 2026-12-14 and 2026-12-17).
   Each cap is independent of the orchestrator, and the orchestrator itself is not counted. Each subagent or
   headless agent CLI counts against the pool it runs on:
   - Claude Code: at most two concurrent agents (~2 max; watch 5-hour and weekly limits).
@@ -253,6 +253,8 @@ and a deliberate project-owned document cleanup to globally increasing startup c
     `opencode-go/kimi-k3.1-pro` for standard work): at most two at a time across all Go models, including two
     Kimi K3.1 Pro workers (owner decision 2026-12-14 after the upgrade to OpenCode Go Plus; the wrapper holds
     one of two slot locks).
+  - Grok Build — `grok-worker` (official Grok Build CLI `grok`): at most one concurrent agent initially
+    (owner decision 2026-12-17; the wrapper holds a one-slot lock).
   - Pi — DeepSeek Flash at High: at most one to two at a time (metered API, bounded; strictly avoid expensive
     DeepSeek Pro).
   - Pi — Google AI Studio Gemini: at most one at a time (metered credits, within the spend cap).
@@ -282,14 +284,15 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   remaining context or usage is unlikely to close it. Finish the current atomic slice when safe; otherwise
   stop at a clean checkpoint with the exact next step, evidence, blockers, branch/HEAD, and uncommitted
   state recorded in the project handoff.
-- Launch every headless worker or reviewer CLI (`glm -p`, `codex exec`, `agy -p`, `ccgram-opencode-run`, `pi`)
-  as a harness-tracked background task (Claude Code: Bash `run_in_background`), never with a bare `&` or `nohup`:
-  only a tracked task wakes the orchestrator when it exits. Never end a turn "waiting" on a process that nothing
-  tracked will report (seen 2026-12-10: a GLM review finished at 04:57 and sat unread for two hours).
-  Enforced: scripts/hooks/worker_cli_guard.py (Claude Code PreToolUse hook on Bash, registered in
+- Launch every headless worker or reviewer CLI (`glm -p`, `codex exec`, `agy -p`, `ccgram-opencode-run`,
+  `grok-worker`, `pi`) as a harness-tracked background task (Claude Code: Bash `run_in_background`), never with a
+  bare `&` or `nohup`: only a tracked task wakes the orchestrator when it exits. Never end a turn "waiting" on a
+  process that nothing tracked will report (seen 2026-12-10: a GLM review finished at 04:57 and sat unread for
+  two hours). Enforced: scripts/hooks/worker_cli_guard.py (Claude Code PreToolUse hook on Bash, registered in
   ~/.claude/settings.json; cases in scripts/hooks/test_worker_cli_guard.py) blocks an untracked agent-CLI
-  launch, and blocks every agent-CLI launch inside a worker. Headless glm runs and ccgram-opencode-run mark
-  their runs AGENT_WORKER=1 and put scripts/worker-shims first on PATH, so a worker's agent CLIs exit 126.
+  launch, and blocks every agent-CLI launch inside a worker; the guard covers grok/grok-worker/cursor-agent.
+  Headless glm runs, ccgram-opencode-run and grok-worker mark their runs AGENT_WORKER=1 and put
+  scripts/worker-shims first on PATH, so a worker's agent CLIs exit 126.
 - Use harness-native status or wait tools when available, but a portable handoff plus a committed batch
   boundary is the cross-harness continuation mechanism. Do not depend on a generic watcher or background
   mutation system to preserve project state.
@@ -328,7 +331,7 @@ Deliver reports as `.md` attachments in the project's Telegram topic (`ccgram-do
 | Role | Preferred route | Guardrail |
 | --- | --- | --- |
 | Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Neon at Medium | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
-| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at Medium, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Terra / Luna at Medium, or Claude Sonnet at Medium | Prefer existing subscription access; do not infer remaining quota from the model name. |
+| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at Medium, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Terra / Luna at Medium, Claude Sonnet at Medium, or Grok Build — `grok-worker` (default `grok-4.7`, first-party only, `tier:light` initially, cap 1, subscription) | Prefer existing subscription access; do not infer remaining quota from the model name. |
 | Cross-family independent review | Two parallel read-only reviewers from separate contexts and different model families, also differing from the implementer (e.g. Claude impl → GLM + Gemini; Gemini impl → Claude + GLM; Codex impl → Gemini + Claude/GLM) | Genuinely independent passes; judge diff and evidence without cross-agent anchoring. Reconcile findings; re-review only the repaired delta. |
 | Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini 4 Neon and Hydrogen have no parallel-call limit; run about two Argon subagents at a time. |
 | Optional API or hackathon-credit route | Pi — `deepseek-flash` at High (levels low/high/max) only after confirming exact endpoint, billing source, available balance/expiry, and a hard spend cap | Strictly avoid expensive `deepseek-pro`. Keep idle while any parameters are unknown. Never silently fall back to metered API use. |
@@ -343,7 +346,7 @@ the harness failover waterfall.
 
 Avoid Gemini 3.1 Pro by default. Use it only for a concrete task where preferred models fail or a specific capability gap justifies it, after confirming quota. Do not increase agent count or effort merely to consume a subscription allowance.
 
-Current reviewer availability (owner status 2026-11-24, updated 2026-12-02): Antigravity Gemini, Claude Code, Codex and Pi are available for cross-family review, chosen by actual headroom; Z.ai GLM (`glm`) is available on the yearly Coding Plan; OpenCode Go (DeepSeek Flash, Kimi K3.1 Pro) is available since 2026-12-10 (the standalone Kimi subscription was retired 2026-12-02). Keep this status until live checks show capacity exhaustion; then adapt route dynamically. Do not assume a subscription change from quota readings alone.
+Current reviewer availability (owner status 2026-11-24, updated 2026-12-02 and 2026-12-17): Antigravity Gemini, Claude Code, Codex and Pi are available for cross-family review, chosen by actual headroom; Z.ai GLM (`glm`) is available on the yearly Coding Plan; OpenCode Go (DeepSeek Flash, Kimi K3.1 Pro) is available since 2026-12-10 (the standalone Kimi subscription was retired 2026-12-02); the Grok Build subscription worker (`grok-worker`) is available as a new family, chosen by actual headroom. Keep this status until live checks show capacity exhaustion; then adapt route dynamically. Do not assume a subscription change from quota readings alone.
 
 Check the active picker and official documentation before adding a newly released model or effort level. The runtime model used by an application is a product decision; do not change it merely to obtain a stronger work agent.
 
@@ -351,7 +354,7 @@ Ultra or Max is a reasoning escalation for a concrete hard decision, not a switc
 
 ### Available subscriptions, entitlements, and provider resources
 
-Flat-rate: Claude Pro (`claude`, cap 2), ChatGPT Plus (`codex`, cap 1), Google AI Pro (`agy`), Z.ai GLM Lite (`glm`, cap 1), OpenCode Go (`ccgram-opencode-run`, cap 2). Metered, spend cap only: Pi DeepSeek Flash, Pi Google AI Studio. Never expose credentials or buy usage. Models, auth paths, limits and per-plan notes: `agent-policy-reference` `references/subscriptions.md`.
+Flat-rate: Claude Pro (`claude`, cap 2), ChatGPT Plus (`codex`, cap 1), Google AI Pro (`agy`), Z.ai GLM Lite (`glm`, cap 1), OpenCode Go (`ccgram-opencode-run`, cap 2), Grok Premium (`grok-worker`, cap 1). Metered, spend cap only: Pi DeepSeek Flash, Pi Google AI Studio. The persistent OMP OpenRouter/DeepSeek orchestrator has no owner spend cap (unlimited owner-funded; honor provider 429/quota; no automatic purchases or paid fallback). Never expose credentials or buy usage. Models, auth paths, limits and per-plan notes: `agent-policy-reference` `references/subscriptions.md`; quota scheduling and handoff: `references/quota-orchestration.md`.
 
 ### Cross-family independent reviewers
 
@@ -373,20 +376,21 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
 
 - **Hierarchy of spend** (owner decision 2026-12-03):
   1. Flat-rate subscriptions first and balanced across families: Claude Pro, ChatGPT Plus, Google AI Pro / agy,
-     Z.ai GLM Coding Plan (yearly).
+     Z.ai GLM Coding Plan (yearly), OpenCode Go, Grok Premium (`grok-worker`).
   2. Metered routes, each only within an explicit spend cap, in failover order: Pi DeepSeek Flash, then Pi on
      Google AI Studio (the $10/month credit absorbs its cost first).
   3. Strictly prohibited: Expensive metered models (`deepseek-pro`), un-capped API usage, or automatic purchases.
 - **Quota balancing:** Spread usage across families (owner decision 2026-12-03). Assign each worker to the family whose
   headroom fits the tier, rotating deliberately across the flat-rate pools — (a) Claude Code on Claude Pro,
   (b) Codex on ChatGPT Plus, (c) Antigravity `agy` on Google AI Pro Gemini 4, (d) GLM on the Z.ai GLM Coding
-  Plan (yearly) via `glm` — so no single family is drained. Never default every worker to the orchestrator's own
-  family. Opus 5.5 and Sol 6.2 tokens are the most valuable: use them for `tier:deep`, `risk:high` work and premium
-  reviews, not for routine or mechanical work that GLM, agy Gemini or Codex Terra/Luna can do. The metered pools —
-  (e) Pi DeepSeek Flash on a metered API key, (f) Pi on a Google AI Studio API key — run only within an explicit
-  spend cap.
+  Plan (yearly) via `glm`, (e) Grok Build on Grok Premium via `grok-worker` — so no single family is drained.
+  Never default every worker to the orchestrator's own family. Opus 5.5 and Sol 6.2 tokens are the most valuable:
+  use them for `tier:deep`, `risk:high` work and premium reviews, not for routine or mechanical work that GLM,
+  agy Gemini, Grok Build or Codex Terra/Luna can do. The metered pools — (f) Pi DeepSeek Flash on a metered API
+  key, (g) Pi on a Google AI Studio API key — run only within an explicit spend cap.
 - **Complexity matching:** Lightweight models handle routine issue triage, documentation, mechanical edits, and straightforward implementation. Stronger models are reserved for complex implementation, debugging, architecture, and difficult review findings.
-- **Live availability checks:** Check live availability through supported mechanisms (`agy models`, `codex doctor`, `pi auth check`, `glm -p "Reply with OK" < /dev/null`, or a 1-token test call) without inventing remaining quota estimates.
+- **Live availability checks:** Check live availability through supported mechanisms (`agy models`, `agy usage --json`, `grok usage --json`, `ccgram-opencode-usage --json`, Codex app-server `account/rateLimits/read`, the Claude statusline bridge or headless stream-json ingest, `codex doctor`, `pi auth check`, `glm -p "Reply with OK" < /dev/null`, or a 1-token test call) without inventing remaining quota estimates.
+- **Quota-aware scheduling and handoff:** Probe cached quota views instead of polling loops; never fabricate an unknown quota. Treat remaining subscription quota in observed thresholds: above 25 normal, 10-25 avoid large tasks, below 10 drain and checkpoint, confirmed exhausted stop and recover on another route. Classify failures as `quota_exhausted`, `rate_limited_transient`, `auth_failure`, `network`, `timeout`, `cancelled`, `worker_crash`, `coding_error`, `provider_outage` or `unknown`; never interrupt healthy workers based on a prediction. Keep durable task state under `~/.agent-policy/state/` through `scripts/agent-state.py` (single orchestrator writer, atomic locks, no duplicate task or worktree, preserve uncommitted work, concise checkpoint handoff, no nested agents). Full schema, probes and recovery rules: `agent-policy-reference` `references/quota-orchestration.md`.
 - **Graceful fallback:** When a provider returns a rate limit (429) or quota refusal, pivot down the harness failover waterfall in the same turn and log the pivot route. Never silently substitute expensive paid API calls for exhausted subscription access.
 - **DeepSeek peak gate (2026-12-09):** DeepSeek's peak-price window is 00:30–16:30 UTC (off-peak 16:30–00:30 UTC). Before any DeepSeek route, run `scripts/check-deepseek-peak.py`; it exits 3 at peak. Launch `omp`/`pi` through `scripts/omp-guarded`/`scripts/pi-guarded`, which refuse a DeepSeek model during peak. At peak, tell the owner and switch to another available family; never silently continue.
 
@@ -396,7 +400,7 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
   orchestrator and is acceptable because the orchestrator is dispatch-only. When Claude usage is low or the
   owner is on another harness, any harness orchestrates under the same rules. There is no default coordinating harness.
 - **agy note:** Antigravity has native background task execution (`run_command`, `manage_task`), workflow scripts (`run_workflow`), subagent context isolation (`invoke_subagent`), and Git worktree handling. They are optional helpers when `agy` orchestrates, not a requirement.
-- **Harness failover waterfall** (owner decision 2026-12-03): 1 Claude Code → 2 Codex → 3 agy Gemini → 4 GLM (`glm`) → 5 OpenCode Go (`ccgram-opencode-run`) → 6 Pi DeepSeek Flash (metered, capped) → 7 Pi Google AI Studio Gemini (metered/credits, capped). It is the one fallback order: for the owner's main chat when a harness runs out of usage, and for a worker when its first-choice family is exhausted (try every other route in this order, wrapping to the top, and skip routes not eligible for the issue's tier or without headroom). It is a fallback order, not a rule to concentrate work on the first harness. On a switch, write the handoff as the context handoff protocol says.
+- **Harness failover waterfall** (owner decision 2026-12-03; Grok Build position added by owner approval for issue #14, 2026-12-17): 1 Claude Code → 2 Codex → 3 agy Gemini → 4 GLM (`glm`) → 5 Grok Build (`grok-worker`) → 6 OpenCode Go (`ccgram-opencode-run`) → 7 Pi DeepSeek Flash (metered, capped) → 8 Pi Google AI Studio Gemini (metered/credits, capped). It is the one fallback order: for the owner's main chat when a harness runs out of usage, and for a worker when its first-choice family is exhausted (try every other route in this order, wrapping to the top, and skip routes not eligible for the issue's tier or without headroom). It is a fallback order, not a rule to concentrate work on the first harness. On a switch, write the handoff as the context handoff protocol says.
 - **The coordinator role:** The orchestrator owns the plan, file-scope map, issue delegation, concurrency enforcement, cross-family review reconciliation, test gates, commits, PRs, and delivery. Delegated workers never commit, push, self-approve, or launch further agents or agent CLIs: the delegate-everything rule binds only the orchestrator, and a worker brief overrides it.
 
 ### Provider availability is checked, not assumed
@@ -467,6 +471,7 @@ reports that limit rather than self-reviewing.
   | DeepSeek Flash | Pi, `deepseek-flash` (metered API, bounded; levels low/high/max) | High | light |
   | DeepSeek V4.1 Flash | OpenCode Go (`ccgram-opencode-run`, default model) | Default | light |
   | Kimi K3.1 Pro | OpenCode Go (`ccgram-opencode-run -m opencode-go/kimi-k3.1-pro`) | Default | standard, light (owner decision 2026-12-10) |
+  | Grok 4.7 | Grok Build (`grok-worker`, default `grok-4.7`; first-party only: `grok-4.7`, `grok-4.6`, `grok-4.5`, `composer-2.5`) | Default | light (new family; `tier:light` initially, cap 1, subscription) |
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
   not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Neon at Medium.
@@ -474,6 +479,9 @@ reports that limit rather than self-reviewing.
   Terra at Medium is an accepted standard/light subagent route, equivalent to Sonnet at Medium.
   Owner decision 2026-12-13: Gemini 4 Carbon is not a default route (Neon is cheaper and at least as capable);
   use it only when the owner explicitly asks.
+  Owner decision 2026-12-17: Grok Build (`grok-worker`, default `grok-4.7`, first-party models only) joins as a
+  new family at `tier:light` initially with one concurrent agent; third-party models listed by `grok models` are
+  rejected.
   Owner decision 2026-12-02: Kimi retired; GLM replaces it. GLM starts at `tier:light` for implementation and is
   eligible now as a cross-family reviewer (Z.ai family). Do not route to the standalone `kimi` CLI even if it is
   still installed; Kimi models through OpenCode Go are allowed (owner decision 2026-12-10).
