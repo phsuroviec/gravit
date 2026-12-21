@@ -247,12 +247,17 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   - Antigravity — Gemini 4 Argon at High: about two at a time (included in the full Gemini entitlement
     since 2026-12-01; Argon for multimodal work and hard reasoning; Carbon is not a default route).
   - Z.ai GLM — `glm` (Claude Code harness on GLM - GLM-5.4): at most one concurrent agent on Lite, one to two
-    on Pro (plan concurrency limit). Never route to the standalone `kimi` CLI subscription (retired 2026-12-02);
-    Kimi models through OpenCode Go are allowed (owner decision 2026-12-10).
-  - OpenCode Go — `ccgram-opencode-run` (`opencode-go/deepseek-v4.1-flash` for light work,
-    `opencode-go/kimi-k3.1-pro` for standard work): at most two at a time across all Go models, including two
-    Kimi K3.1 Pro workers (owner decision 2026-12-14 after the upgrade to OpenCode Go Plus; the wrapper holds
-    one of two slot locks).
+    on Pro (plan concurrency limit). Never route to the standalone `kimi` CLI subscription (retired 2026-12-02).
+  - Kimi / Moonshot — owner override 2026-12-21: Kimi K3.1 Pro worker concurrency is **zero** across OpenCode Go,
+    OpenRouter and every other provider or harness. Never dispatch Kimi, never automatically fall back to Kimi
+    when another model is unavailable, and never bypass this with an alias, fallback chain or subagent. The
+    dispatch guard (`routing/model-routing.json` + `scripts/model_policy_guard.py`) enforces this. Use an
+    eligible non-Kimi model for implementation, investigation and independent review. This restriction does not
+    disable OpenCode or OpenRouter generally.
+  - OpenCode Go — `ccgram-opencode-run` (`opencode-go/deepseek-v4.1-flash` for light and standard work): at most
+    two at a time across all Go models (owner decision 2026-12-14 after the upgrade to OpenCode Go Plus; the
+    wrapper holds one of two slot locks). OpenCode + DeepSeek V4.1 Flash remains the preferred orchestrator route,
+    subject to actual provider availability.
   - Grok Build — `grok-worker` (official Grok Build CLI `grok`): at most one concurrent agent initially
     (owner decision 2026-12-17; the wrapper holds a one-slot lock).
   - Pi — DeepSeek Flash at High: at most one to two at a time (metered API, bounded; strictly avoid expensive
@@ -347,7 +352,7 @@ another Gemini 4 model of the same tier; across families, follow the harness fai
 
 Avoid Gemini 3.1 Pro by default. Use it only for a concrete task where preferred models fail or a specific capability gap justifies it, after confirming quota. Do not increase agent count or effort merely to consume a subscription allowance.
 
-Current reviewer availability (owner status 2026-11-24, updated 2026-12-02 and 2026-12-17): Antigravity Gemini, Claude Code, Codex and Pi are available for cross-family review, chosen by actual headroom; Z.ai GLM (`glm`) is available on the yearly Coding Plan; OpenCode Go (DeepSeek Flash, Kimi K3.1 Pro) is available since 2026-12-10 (the standalone Kimi subscription was retired 2026-12-02); the Grok Build subscription worker (`grok-worker`) is available as a new family, chosen by actual headroom. Keep this status until live checks show capacity exhaustion; then adapt route dynamically. Do not assume a subscription change from quota readings alone.
+Current reviewer availability (owner status 2026-11-24, updated 2026-12-02, 2026-12-17 and 2026-12-21): Antigravity Gemini, Claude Code, Codex and Pi are available for cross-family review, chosen by actual headroom; Z.ai GLM (`glm`) is available on the yearly Coding Plan; OpenCode Go (DeepSeek Flash only; Kimi concurrency is zero per owner override 2026-12-21) is available since 2026-12-10; the Grok Build subscription worker (`grok-worker`) is available as a new family, chosen by actual headroom. Independent-review requirements remain in force; select eligible non-Kimi models. Keep this status until live checks show capacity exhaustion; then adapt route dynamically. Do not assume a subscription change from quota readings alone.
 
 Check the active picker and official documentation before adding a newly released model or effort level. The runtime model used by an application is a product decision; do not change it merely to obtain a stronger work agent.
 
@@ -470,8 +475,8 @@ reports that limit rather than self-reviewing.
   | Gemini 4 Argon | Antigravity (`gemini-4-argon`) | High | multimodal, visual QA, deep architectural dead-end |
   | Gemini (AI Studio) via Pi | Pi | High | light; multimodal fallback (gemini-4-argon) when agy Argon is out; within the spend cap |
   | DeepSeek Flash | Pi, `deepseek-flash` (metered API, bounded; levels low/high/max) | High | light |
-  | DeepSeek V4.1 Flash | OpenCode Go (`ccgram-opencode-run`, default model) | Default | light |
-  | Kimi K3.1 Pro | OpenCode Go (`ccgram-opencode-run -m opencode-go/kimi-k3.1-pro`) | Default | standard, light (owner decision 2026-12-10) |
+  | DeepSeek V4.1 Flash | OpenCode Go (`ccgram-opencode-run`, default model; preferred orchestrator) | Default | standard, light |
+  | Kimi K3.1 Pro | BLOCKED — permitted concurrency 0 (owner override 2026-12-21; no provider, harness, alias, fallback or subagent dispatch) | — | none |
   | Grok 4.7 | Grok Build (`grok-worker`, default `grok-4.7`; first-party only: `grok-4.7`, `grok-4.6`, `grok-4.5`, `composer-2.5`) | Default | light (new family; `tier:light` initially, cap 1, subscription) |
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
@@ -484,8 +489,9 @@ reports that limit rather than self-reviewing.
   new family at `tier:light` initially with one concurrent agent; third-party models listed by `grok models` are
   rejected.
   Owner decision 2026-12-02: Kimi retired; GLM replaces it. GLM starts at `tier:light` for implementation and is
-  eligible now as a cross-family reviewer (Z.ai family). Do not route to the standalone `kimi` CLI even if it is
-  still installed; Kimi models through OpenCode Go are allowed (owner decision 2026-12-10).
+  eligible now as a cross-family reviewer (Z.ai family). Owner override 2026-12-21: Kimi K3.1 Pro worker
+  concurrency is zero everywhere (OpenCode Go, OpenRouter and any other provider or harness); do not dispatch
+  Kimi or fall back to Kimi, and use eligible non-Kimi models for independent review.
   DeepSeek Pro is prohibited (API cost); do not route to it. A new model family
   starts at `tier:light`. Record each review rejection or test escape on the PR with the model and tier; move
   a model in this table when its record supports it.
