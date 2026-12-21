@@ -1,6 +1,6 @@
 # AGENTS.md — working agreement for Gravit
 
-<!-- BEGIN MANAGED AGENT POLICY v1.44.0 | profiles:  -->
+<!-- BEGIN MANAGED AGENT POLICY v1.45.0 | profiles:  -->
 
 ## Shared agent policy
 
@@ -242,7 +242,7 @@ and a deliberate project-owned document cleanup to globally increasing startup c
   headless agent CLI counts against the pool it runs on:
   - Claude Code: at most two concurrent agents (~2 max; watch 5-hour and weekly limits).
   - Codex: at most one concurrent agent (~1 max; strict ChatGPT Plus rolling window).
-  - Antigravity CLI (`agy`) — Gemini 4 Neon or Hydrogen at Medium: high concurrency, as many as the work
+  - Antigravity CLI (`agy`) — Gemini 4 Neon or Helium at Medium: high concurrency, as many as the work
     splits into (full Google AI Pro entitlement, zero marginal cost).
   - Antigravity — Gemini 4 Argon at High: about two at a time (included in the full Gemini entitlement
     since 2026-12-01; Argon for multimodal work and hard reasoning; Carbon is not a default route).
@@ -331,18 +331,19 @@ Deliver reports as `.md` attachments in the project's Telegram topic (`ccgram-do
 | Role | Preferred route | Guardrail |
 | --- | --- | --- |
 | Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Neon at Medium | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
-| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Hydrogen (light) at Medium, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Terra / Luna at Medium, Claude Sonnet at Medium, or Grok Build — `grok-worker` (default `grok-4.7`, first-party only, `tier:light` initially, cap 1, subscription) | Prefer existing subscription access; do not infer remaining quota from the model name. |
+| Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Helium (light) at Medium, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Terra / Luna at Medium, Claude Sonnet at Medium, or Grok Build — `grok-worker` (default `grok-4.7`, first-party only, `tier:light` initially, cap 1, subscription) | Prefer existing subscription access; do not infer remaining quota from the model name. |
 | Cross-family independent review | Two parallel read-only reviewers from separate contexts and different model families, also differing from the implementer (e.g. Claude impl → GLM + Gemini; Gemini impl → Claude + GLM; Codex impl → Gemini + Claude/GLM) | Genuinely independent passes; judge diff and evidence without cross-agent anchoring. Reconcile findings; re-review only the repaired delta. |
-| Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini 4 Neon and Hydrogen have no parallel-call limit; run about two Argon subagents at a time. |
+| Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini 4 Neon and Helium have no parallel-call limit; run about two Argon subagents at a time. |
 | Optional API or hackathon-credit route | Pi — `deepseek-flash` at High (levels low/high/max) only after confirming exact endpoint, billing source, available balance/expiry, and a hard spend cap | Strictly avoid expensive `deepseek-pro`. Keep idle while any parameters are unknown. Never silently fall back to metered API use. |
 
-Gemini worker preference (owner decisions 2026-11-29, 2026-12-01, 2026-12-13): Gemini 3.8 Flash is retired in
-Antigravity (2026-12-01). Gemini 4 Hydrogen is the fast, cheap route for light and mechanical tasks; Gemini 4
-Neon is the stronger route (roughly Opus-class) for standard implementation, review, research and deep
-planning. Gemini 4 Carbon is not a default route (owner decision 2026-12-13): it is neither more
-cost-effective nor more capable than Neon, so use it only when the owner explicitly asks for it. When one
-Gemini 4 model is at capacity, fall back to another Gemini 4 model of the same tier; across families, follow
-the harness failover waterfall.
+Gemini worker preference (owner decisions 2026-11-29, 2026-12-01, 2026-12-13, 2026-12-20): Gemini 3.8 Flash is retired in
+Antigravity (2026-12-01), and Gemini 4 Hydrogen is retired in favor of Gemini 4 Helium (2026-12-20). Gemini 4
+Helium is more capable, more efficient, and uses fewer tokens than Hydrogen, so stop routing to Hydrogen and
+use Helium instead for light, mechanical, and bounded standard tasks; Gemini 4 Neon is the stronger route
+(roughly Opus-class) for standard implementation, review, research and deep planning. Gemini 4 Carbon is not a
+default route (owner decision 2026-12-13): it is neither more cost-effective nor more capable than Neon, so
+use it only when the owner explicitly asks for it. When one Gemini 4 model is at capacity, fall back to
+another Gemini 4 model of the same tier; across families, follow the harness failover waterfall.
 
 Avoid Gemini 3.1 Pro by default. Use it only for a concrete task where preferred models fail or a specific capability gap justifies it, after confirming quota. Do not increase agent count or effort merely to consume a subscription allowance.
 
@@ -370,7 +371,7 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
 - **Genuine independence:** Run separate review passes in isolated contexts. Reviewers must never see each other's assessments, comments, or conclusions; no shared history and no rubber-stamping.
 - **Comprehensive review scope:** Each reviewer evaluates correctness, security, architecture, regressions, and maintainability against the original issue and spec.
 - **Reconciliation and verification:** The orchestrator reconciles conflicting findings between the two reviewers. Required repairs must be verified by re-reviewing only the repaired delta, not the whole file tree.
-- **Cost and quota discipline:** Do not spend premium-model quotas (Opus 5.5, Sol 6.2, Argon) on trivial reviews (docs, typos, minor tooling). Use capable lower-cost models (Gemini 4 Hydrogen or Neon, GLM-5.3-Flash or GLM-5.4, Codex Luna, Claude Sonnet, DeepSeek Flash) for routine review passes. Reserve premium reviewers for `tier:deep` and `risk:high`.
+- **Cost and quota discipline:** Do not spend premium-model quotas (Opus 5.5, Sol 6.2, Argon) on trivial reviews (docs, typos, minor tooling). Use capable lower-cost models (Gemini 4 Helium or Neon, GLM-5.3-Flash or GLM-5.4, Codex Luna, Claude Sonnet, DeepSeek Flash) for routine review passes. Reserve premium reviewers for `tier:deep` and `risk:high`.
 
 ### Adaptive usage and cost management
 
@@ -465,7 +466,7 @@ reports that limit rather than self-reviewing.
   | GLM-5.4 | `glm` (Claude Code harness on GLM, `glm-5.4`) | Default | light (new family; cross-family reviewer now) |
   | GLM-5.3-Flash | `glm --model glm-5.3-flash` | Default | light |
   | Gemini 4 Neon | Antigravity (`gemini-4-neon`) | Medium | deep, standard, light (preferred Gemini for implementation, review, research and planning; owner decision 2026-12-13) |
-  | Gemini 4 Hydrogen | Antigravity (`gemini-4-hydrogen`) | Medium | standard, light (preferred Gemini for light, mechanical work) |
+  | Gemini 4 Helium | Antigravity (`agy --model "Gemini Helium (Medium)"`, no `--effort` flag) | Medium | standard, light (replaces Hydrogen; preferred Gemini for light, mechanical and bounded standard work; owner decision 2026-12-20) |
   | Gemini 4 Argon | Antigravity (`gemini-4-argon`) | High | multimodal, visual QA, deep architectural dead-end |
   | Gemini (AI Studio) via Pi | Pi | High | light; multimodal fallback (gemini-4-argon) when agy Argon is out; within the spend cap |
   | DeepSeek Flash | Pi, `deepseek-flash` (metered API, bounded; levels low/high/max) | High | light |
@@ -475,7 +476,7 @@ reports that limit rather than self-reviewing.
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
   not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Neon at Medium.
-  Owner decision 2026-12-14: Gemini 4 Neon and Hydrogen default to Medium effort, like Opus 5.5 and Sol 6.2;
+  Owner decision 2026-12-14 (updated 2026-12-20): Gemini 4 Neon and Helium default to Medium effort, like Opus 5.5 and Sol 6.2; Gemini 4 Helium replaces Hydrogen (stop routing to Hydrogen).
   Terra at Medium is an accepted standard/light subagent route, equivalent to Sonnet at Medium.
   Owner decision 2026-12-13: Gemini 4 Carbon is not a default route (Neon is cheaper and at least as capable);
   use it only when the owner explicitly asks.
@@ -500,7 +501,7 @@ reports that limit rather than self-reviewing.
   multimodal-capable models: Gemini 4 Argon on `agy`, or the same model through Pi on Google AI Studio when
   `agy` Argon is out. Use Claude Opus 5.5 for multimodal work only when Argon is unavailable.
 - **Gemini entitlement (2026-12-01):** Gemini 4 Argon and Carbon are now part of the full Gemini entitlement rather than a scarce weekly allocation, and Gemini 3.8 Flash is retired in `agy` only (it remains reachable
-  through Pi on Google AI Studio). Still prefer Hydrogen or Neon for routine text generation, shell scripts, lint passes and mechanical edits; Neon and Hydrogen are the high-throughput workhorses and Neon is the preferred model for standard work, research and deep planning (owner decision 2026-12-13), while Argon is preferred for visual inspection and hard reasoning. Carbon is not a default route.
+  through Pi on Google AI Studio). Still prefer Helium or Neon for routine text generation, shell scripts, lint passes and mechanical edits; Neon and Helium are the high-throughput workhorses and Neon is the preferred model for standard work, research and deep planning (owner decision 2026-12-13), while Argon is preferred for visual inspection and hard reasoning. Carbon is not a default route.
 - **System 1 Fast Decision Layer:** When classifying incoming intents, routing between models, or making instantaneous binary/choice judgments, avoid closed-source paid APIs (such as TypeSafe Jev) when open-source alternatives are available. Prefer local non-autoregressive decision models (e.g. `wfzyx/von` for direct `/v1/systemone` wire compatibility via ModernBERT) or local embedding routers (`aurelio-labs/semantic-router`) that evaluate structured decisions in sub-20ms with zero generation token cost.
 
 ### On-demand policy references
@@ -613,7 +614,7 @@ the harness, say so and apply the one-line summary.
   diff, and evidence instead of accepting the implementer’s conclusion or merely rerunning green tests.
 - Prior to review, run a `deslop` pass on the stabilized diff to strip unneeded comments, redundant defensive checks, and lazy `any` casts.
 - Review every PR with fresh read-only verifiers launched in parallel once the diff is stable (owner
-  decision 2026-11-16, for speed), as many as the per worker pool caps allow (two on Claude Code, one on Codex, high on agy Gemini 4 Neon or Hydrogen, about two on Argon, one on GLM, one to two on Pi DeepSeek Flash, one on Pi Google AI Studio; the orchestrator is not counted), each with a
+  decision 2026-11-16, for speed), as many as the per worker pool caps allow (two on Claude Code, one on Codex, high on agy Gemini 4 Neon or Helium, about two on Argon, one on GLM, one to two on Pi DeepSeek Flash, one on Pi Google AI Studio; the orchestrator is not counted), each with a
   distinct lens: correctness and races, adversarial input and security, and maintainability / structural quality
   against `thermo-nuclear-code-quality-review` standards (reject files crossing 1,000 lines, reject random spaghetti `if` branching, and require code judo). Include another model family when
   available. Merge their findings, repair, then re-review only the delta; repeated identical reviews
