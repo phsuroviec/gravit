@@ -335,7 +335,7 @@ Deliver reports as `.md` attachments in the project's Telegram topic (`ccgram-do
 
 | Role | Preferred route | Guardrail |
 | --- | --- | --- |
-| Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.5 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Neon at Medium | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
+| Substantial implementation (`tier:deep`, `risk:high`) | Claude Code — Claude Opus 5.6 at Medium, Codex — GPT Sol 6.2 at Medium, or Antigravity — Gemini 4 Neon at Medium | Use the active picker and quota view; prefer subscription capacity; raise effort only after a measured shortfall. |
 | Routine or bounded implementation (`tier:standard`, `tier:light`) | Antigravity — Gemini 4 Neon (standard) or Gemini 4 Helium (light) at Medium, GLM — GLM-5.4 / GLM-5.3-Flash via `glm` (light until promoted), Codex — Terra / Luna at Medium, Claude Sonnet at Medium, or Grok Build — `grok-worker` (default `grok-4.7`, first-party only, `tier:light` initially, cap 1, subscription) | Prefer existing subscription access; do not infer remaining quota from the model name. |
 | Cross-family independent review | Two parallel read-only reviewers from separate contexts and different model families, also differing from the implementer (e.g. Claude impl → GLM + Gemini; Gemini impl → Claude + GLM; Codex impl → Gemini + Claude/GLM) | Genuinely independent passes; judge diff and evidence without cross-agent anchoring. Reconcile findings; re-review only the repaired delta. |
 | Emulator, device, and visual QA | Project QA skills and harness tools; use a scoped agent when environment is independent. Reserve Gemini 4 Argon for image/video-heavy inspection or a concrete difficult multimodal task. | Antigravity Gemini 4 Neon and Helium have no parallel-call limit; run about two Argon subagents at a time. |
@@ -376,7 +376,7 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
 - **Genuine independence:** Run separate review passes in isolated contexts. Reviewers must never see each other's assessments, comments, or conclusions; no shared history and no rubber-stamping.
 - **Comprehensive review scope:** Each reviewer evaluates correctness, security, architecture, regressions, and maintainability against the original issue and spec.
 - **Reconciliation and verification:** The orchestrator reconciles conflicting findings between the two reviewers. Required repairs must be verified by re-reviewing only the repaired delta, not the whole file tree.
-- **Cost and quota discipline:** Do not spend premium-model quotas (Opus 5.5, Sol 6.2, Argon) on trivial reviews (docs, typos, minor tooling). Use capable lower-cost models (Gemini 4 Helium or Neon, GLM-5.3-Flash or GLM-5.4, Codex Luna, Claude Sonnet, DeepSeek Flash) for routine review passes. Reserve premium reviewers for `tier:deep` and `risk:high`.
+- **Cost and quota discipline:** Do not spend premium-model quotas (Opus 5.6, Sol 6.2, Argon) on trivial reviews (docs, typos, minor tooling). Use capable lower-cost models (Gemini 4 Helium or Neon, GLM-5.3-Flash or GLM-5.4, Codex Luna, Claude Sonnet, DeepSeek Flash) for routine review passes. Reserve premium reviewers for `tier:deep` and `risk:high`.
 
 ### Adaptive usage and cost management
 
@@ -390,7 +390,7 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
   headroom fits the tier, rotating deliberately across the flat-rate pools — (a) Claude Code on Claude Pro,
   (b) Codex on ChatGPT Plus, (c) Antigravity `agy` on Google AI Pro Gemini 4, (d) GLM on the Z.ai GLM Coding
   Plan (yearly) via `glm`, (e) Grok Build on Grok Premium via `grok-worker` — so no single family is drained.
-  Never default every worker to the orchestrator's own family. Opus 5.5 and Sol 6.2 tokens are the most valuable:
+  Never default every worker to the orchestrator's own family. Opus 5.6 and Sol 6.2 tokens are the most valuable:
   use them for `tier:deep`, `risk:high` work and premium reviews, not for routine or mechanical work that GLM,
   agy Gemini, Grok Build or Codex Terra/Luna can do. The metered pools — (f) Pi DeepSeek Flash on a metered API
   key, (g) Pi on a Google AI Studio API key — run only within an explicit spend cap.
@@ -402,7 +402,7 @@ Every non-trivial change (`tier:standard`, `tier:deep`, `risk:high`) requires ge
 
 ### Orchestration and harness failover
 
-- **Any harness orchestrates** (owner decision 2026-12-03). Claude Code Opus 5.5 at Medium works well as the
+- **Any harness orchestrates** (owner decision 2026-12-03). Claude Code Opus 5.6 at Medium works well as the
   orchestrator and is acceptable because the orchestrator is dispatch-only. When Claude usage is low or the
   owner is on another harness, any harness orchestrates under the same rules. There is no default coordinating harness.
 - **agy note:** Antigravity has native background task execution (`run_command`, `manage_task`), workflow scripts (`run_workflow`), subagent context isolation (`invoke_subagent`), and Git worktree handling. They are optional helpers when `agy` orchestrates, not a requirement.
@@ -463,7 +463,7 @@ reports that limit rather than self-reviewing.
 
   | Model | Route | Effort | Tiers |
   | --- | --- | --- | --- |
-  | Opus 5.5 | Claude Code | Medium | deep (and `risk:high`); standard/light only when the other pools are exhausted |
+  | Opus 5.6 | Claude Code | Medium | deep (and `risk:high`); standard/light only when the other pools are exhausted |
   | Sonnet | Claude Code | Medium | standard, light |
   | Sol 6.2 | Codex (GPT) | Medium | deep (and `risk:high`); standard/light only when the other pools are exhausted |
   | Terra | Codex (GPT) | Medium | standard, light |
@@ -480,8 +480,8 @@ reports that limit rather than self-reviewing.
   | Grok 4.7 | Grok Build (`grok-worker`, default `grok-4.7`; first-party only: `grok-4.7`, `grok-4.6`, `grok-4.5`, `composer-2.5`) | Default | light (new family; `tier:light` initially, cap 1, subscription) |
 
   Owner decisions 2026-11-17 & 2026-11-24: Fable (Claude Code) and Astra (Codex) are retired for cost and are
-  not assigned. `tier:deep` and `risk:high` work goes to Opus 5.5, Sol 6.2, or Gemini 4 Neon at Medium.
-  Owner decision 2026-12-14 (updated 2026-12-20): Gemini 4 Neon and Helium default to Medium effort, like Opus 5.5 and Sol 6.2; Gemini 4 Helium replaces Hydrogen (stop routing to Hydrogen).
+  not assigned. `tier:deep` and `risk:high` work goes to Opus 5.6, Sol 6.2, or Gemini 4 Neon at Medium.
+  Owner decision 2026-12-14 (updated 2026-12-20): Gemini 4 Neon and Helium default to Medium effort, like Opus 5.6 and Sol 6.2; Gemini 4 Helium replaces Hydrogen (stop routing to Hydrogen).
   Terra at Medium is an accepted standard/light subagent route, equivalent to Sonnet at Medium.
   Owner decision 2026-12-13: Gemini 4 Carbon is not a default route (Neon is cheaper and at least as capable);
   use it only when the owner explicitly asks.
@@ -505,7 +505,7 @@ reports that limit rather than self-reviewing.
 
 - **Multimodal & Image CLI Category:** Treat Gemini 4 Argon as a distinct, specialized multimodal and high-reasoning tier within Antigravity. When visual assets or observations are involved — such as photos received via Telegram, screenshots in `.ccgram-uploads/`, UI layout audits, design-system drift checks, or graphical verification — route to
   multimodal-capable models: Gemini 4 Argon on `agy`, or the same model through Pi on Google AI Studio when
-  `agy` Argon is out. Use Claude Opus 5.5 for multimodal work only when Argon is unavailable.
+  `agy` Argon is out. Use Claude Opus 5.6 for multimodal work only when Argon is unavailable.
 - **Gemini entitlement (2026-12-01):** Gemini 4 Argon and Carbon are now part of the full Gemini entitlement rather than a scarce weekly allocation, and Gemini 3.8 Flash is retired in `agy` only (it remains reachable
   through Pi on Google AI Studio). Still prefer Helium or Neon for routine text generation, shell scripts, lint passes and mechanical edits; Neon and Helium are the high-throughput workhorses and Neon is the preferred model for standard work, research and deep planning (owner decision 2026-12-13), while Argon is preferred for visual inspection and hard reasoning. Carbon is not a default route.
 - **System 1 Fast Decision Layer:** When classifying incoming intents, routing between models, or making instantaneous binary/choice judgments, avoid closed-source paid APIs (such as TypeSafe Jev) when open-source alternatives are available. Prefer local non-autoregressive decision models (e.g. `wfzyx/von` for direct `/v1/systemone` wire compatibility via ModernBERT) or local embedding routers (`aurelio-labs/semantic-router`) that evaluate structured decisions in sub-20ms with zero generation token cost.
